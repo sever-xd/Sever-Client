@@ -243,8 +243,7 @@ public class SeverStoreActivity extends BaseFragment {
             card.setPadding(dp(11), dp(10), dp(11), dp(10));
             card.setBackground(pillBackground(selected ? 0x80273444 : 0x5418212C, selected ? 0xB9BAD6F0 : 0x447F98B2, 0xFFEEF7FF));
 
-            TextView icon = createText(context, iconForOption(category, i), 24, selected ? SeverCrystalPalette.SILVER_100 : SeverCrystalPalette.SILVER_300, true);
-            icon.setGravity(Gravity.CENTER);
+            CrystalItemIconView icon = new CrystalItemIconView(context, category, i, selected);
             card.addView(icon, linearParams(42, 39, 0, 0, 0, 6));
             TextView name = createText(context, getString(labels[i]), 13, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), true);
             card.addView(name, linearParams(112, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 2));
@@ -262,20 +261,124 @@ public class SeverStoreActivity extends BaseFragment {
         }
     }
 
-    private String iconForOption(int type, int option) {
-        switch (type) {
-            case CATEGORY_FRAMES:
-                return option == 0 ? "◉" : option == 1 ? "◌" : "◇";
-            case CATEGORY_BANNERS:
-                return option == 0 ? "⌁" : "≈";
-            case CATEGORY_EFFECTS:
-                return option == 0 ? "◇" : option == 1 ? "❄" : "⌒";
-            case CATEGORY_NICKNAMES:
-                return "Aa";
-            case CATEGORY_THEMES:
-                return option == 0 ? "✧" : option == 1 ? "◒" : "❄";
-            default:
-                return "✧";
+    /** Small original vector marks used throughout the Sever Store option cards. */
+    private final class CrystalItemIconView extends View {
+        private final int type;
+        private final int option;
+        private final boolean selected;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private Shader frameShader;
+
+        CrystalItemIconView(Context context, int type, int option, boolean selected) {
+            super(context);
+            this.type = type;
+            this.option = option;
+            this.selected = selected;
+            fill.setStyle(Paint.Style.FILL);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            line.setStrokeJoin(Paint.Join.ROUND);
+            line.setStrokeWidth(dp(1.7f));
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override
+        protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            super.onSizeChanged(width, height, oldWidth, oldHeight);
+            if (type != CATEGORY_FRAMES) {
+                frameShader = null;
+                return;
+            }
+            frameShader = new android.graphics.SweepGradient(width / 2f, height / 2f,
+                    option == 1
+                            ? new int[]{0xFFEAF7FF, 0xFF7098B8, 0xFFD8EEFF, 0xFFEAF7FF}
+                            : option == 2
+                            ? new int[]{0xFFF4F7FF, 0xFF8F9FCC, 0xFFE0EAFF, 0xFFF4F7FF}
+                            : new int[]{0xFFE7F2FC, 0xFF86A9CF, 0xFFE7F2FC}, null);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float unit = dp(1);
+            int bright = selected ? 0xFFEAF5FF : 0xFFB5C9DA;
+            int subdued = selected ? 0xBCA9D3F7 : 0x768AA9C5;
+            line.setColor(bright);
+            fill.setColor(subdued);
+
+            switch (type) {
+                case CATEGORY_FRAMES:
+                    line.setShader(frameShader);
+                    line.setStrokeWidth(dp(option == 1 ? 2f : 2.4f));
+                    canvas.drawCircle(cx, cy, dp(option == 2 ? 11.5f : 12.5f), line);
+                    line.setShader(null);
+                    line.setStrokeWidth(dp(1.2f));
+                    line.setColor(0x997FA8CC);
+                    canvas.drawCircle(cx, cy, dp(7), line);
+                    break;
+                case CATEGORY_BANNERS:
+                    canvas.drawRoundRect(cx - dp(15), cy - dp(10), cx + dp(15), cy + dp(10), dp(6), dp(6), fill);
+                    path.reset();
+                    path.moveTo(cx - dp(12), cy + dp(2));
+                    path.cubicTo(cx - dp(5), cy - dp(11), cx + dp(1), cy + dp(11), cx + dp(13), cy - dp(4));
+                    line.setStrokeWidth(dp(1.8f));
+                    canvas.drawPath(path, line);
+                    path.reset();
+                    path.moveTo(cx - dp(10), cy + dp(6));
+                    path.cubicTo(cx - dp(2), cy - dp(1), cx + dp(5), cy + dp(9), cx + dp(12), cy + dp(1));
+                    line.setColor(subdued);
+                    line.setStrokeWidth(dp(1.1f));
+                    canvas.drawPath(path, line);
+                    break;
+                case CATEGORY_NICKNAMES:
+                    path.reset();
+                    path.moveTo(cx - dp(13), cy + dp(9));
+                    path.lineTo(cx - dp(6), cy - dp(10));
+                    path.lineTo(cx + dp(1), cy + dp(9));
+                    path.moveTo(cx - dp(10), cy + dp(3));
+                    path.lineTo(cx - dp(2), cy + dp(3));
+                    path.moveTo(cx + dp(4), cy - dp(2));
+                    path.cubicTo(cx + dp(17), cy - dp(7), cx + dp(16), cy + dp(3), cx + dp(15), cy + dp(9));
+                    path.moveTo(cx + dp(15), cy + dp(3));
+                    path.cubicTo(cx + dp(4), cy, cx + dp(5), cy + dp(10), cx + dp(15), cy + dp(8));
+                    canvas.drawPath(path, line);
+                    break;
+                case CATEGORY_EFFECTS:
+                    path.reset();
+                    path.moveTo(cx, cy - dp(13));
+                    path.lineTo(cx + dp(11), cy - dp(2));
+                    path.lineTo(cx + dp(5), cy + dp(11));
+                    path.lineTo(cx - dp(7), cy + dp(9));
+                    path.lineTo(cx - dp(12), cy - dp(2));
+                    path.close();
+                    canvas.drawPath(path, line);
+                    path.reset();
+                    path.moveTo(cx, cy - dp(12));
+                    path.lineTo(cx, cy + dp(10));
+                    path.moveTo(cx - dp(11), cy - dp(2));
+                    path.lineTo(cx + dp(10), cy + dp(5));
+                    path.moveTo(cx + dp(11), cy - dp(2));
+                    path.lineTo(cx - dp(9), cy + dp(5));
+                    line.setColor(subdued);
+                    line.setStrokeWidth(dp(1.1f));
+                    canvas.drawPath(path, line);
+                    break;
+                case CATEGORY_THEMES:
+                    fill.setColor(0xFF1D2936);
+                    canvas.drawRoundRect(cx - dp(11), cy - dp(11), cx + dp(13), cy + dp(8), dp(5), dp(5), fill);
+                    fill.setColor(selected ? 0xBBD8EAF8 : 0x8097AEC5);
+                    canvas.drawRoundRect(cx - dp(14), cy - dp(8), cx + dp(10), cy + dp(11), dp(5), dp(5), fill);
+                    line.setStrokeWidth(dp(1.2f));
+                    line.setColor(bright);
+                    canvas.drawRoundRect(cx - dp(14), cy - dp(8), cx + dp(10), cy + dp(11), dp(5), dp(5), line);
+                    break;
+                default:
+                    canvas.drawCircle(cx, cy, 10 * unit, line);
+            }
         }
     }
 
@@ -580,13 +683,26 @@ public class SeverStoreActivity extends BaseFragment {
         private void drawUnavailablePreview(Canvas canvas, float cx, float cy, float radius) {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(2));
-            paint.setColor(0xFFB5CCE0);
-            canvas.drawCircle(cx, cy, radius * .54f, paint);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTypeface(AndroidUtilities.bold());
-            paint.setTextSize(dp(25));
-            canvas.drawText(previewCategory == CATEGORY_BADGES ? "✧" : "≈", cx, cy + dp(8), paint);
+            paint.setColor(0xFFC8DDF0);
+            if (previewCategory == CATEGORY_BADGES) {
+                path.reset();
+                path.moveTo(cx, cy - radius * .62f);
+                path.lineTo(cx + radius * .5f, cy - radius * .35f);
+                path.lineTo(cx + radius * .43f, cy + radius * .22f);
+                path.cubicTo(cx + radius * .32f, cy + radius * .48f, cx + radius * .1f, cy + radius * .6f, cx, cy + radius * .68f);
+                path.cubicTo(cx - radius * .1f, cy + radius * .6f, cx - radius * .32f, cy + radius * .48f, cx - radius * .43f, cy + radius * .22f);
+                path.lineTo(cx - radius * .5f, cy - radius * .35f);
+                path.close();
+                canvas.drawPath(path, paint);
+                canvas.drawCircle(cx, cy, radius * .12f, paint);
+            } else {
+                float[] heights = {.22f, .43f, .68f, .5f, .82f, .56f, .31f};
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                for (int i = 0; i < heights.length; i++) {
+                    float x = cx + (i - 3) * radius * .18f;
+                    canvas.drawLine(x, cy - radius * heights[i], x, cy + radius * heights[i], paint);
+                }
+            }
         }
 
         @Override

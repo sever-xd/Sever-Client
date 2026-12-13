@@ -12216,8 +12216,8 @@
     <string name="SeverStorePreview">Interactive decoration preview</string>
     <string name="SeverStoreComingSoon">This part of the catalog is being prepared.</string>
     <string name="SeverStoreAvailableLocally">Available now · stored on this device</string>
-    <string name="SeverStoreServiceUnavailable">Link a Sever account to sync preferences. Telegram account data is never uploaded.</string>
-    <string name="SeverStoreBadgesUnavailable">Link a verified Sever account to receive server-assigned roles and badges.</string>
+    <string name="SeverStoreServiceUnavailable">Sever account linking is not available in this client yet. Telegram data stays on this device.</string>
+    <string name="SeverStoreBadgesUnavailable">Verified Sever badges will appear here after account linking is available.</string>
     <string name="SeverStoreApply">Apply style</string>
     <string name="SeverStoreApplied">Applied on this device</string>
     <string name="SeverStoreUnavailable">Not available yet</string>

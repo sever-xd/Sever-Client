@@ -304,8 +304,8 @@
     <string name="SeverStorePreview">Интерактивный предпросмотр оформления</string>
     <string name="SeverStoreComingSoon">Этот раздел каталога готовится.</string>
     <string name="SeverStoreAvailableLocally">Доступно · сохраняется на устройстве</string>
-    <string name="SeverStoreServiceUnavailable">Свяжите аккаунт Sever для синхронизации оформления. Данные Telegram не отправляются.</string>
-    <string name="SeverStoreBadgesUnavailable">Свяжите проверенный аккаунт Sever, чтобы получить назначенные сервером роли и значки.</string>
+    <string name="SeverStoreServiceUnavailable">Связь аккаунта Sever пока недоступна в приложении. Данные Telegram остаются на устройстве.</string>
+    <string name="SeverStoreBadgesUnavailable">Проверенные значки Sever появятся здесь после добавления связи с аккаунтом.</string>
     <string name="SeverStoreApply">Применить стиль</string>
     <string name="SeverStoreApplied">Применено на устройстве</string>
     <string name="SeverStoreUnavailable">Пока недоступно</string>
