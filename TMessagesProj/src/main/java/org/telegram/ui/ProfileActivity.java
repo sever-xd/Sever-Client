@@ -1812,6 +1812,57 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             canvas.restore();
         }
 
+        private void drawSeverEffect(Canvas canvas, int height) {
+            if (userId == 0 || userId != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                return;
+            }
+            final int style = SeverCrystalSettings.getEffectStyle();
+            final int width = getMeasuredWidth();
+            if (style == 0 || width <= 0 || height <= 0) {
+                return;
+            }
+            canvas.save();
+            canvas.clipRect(0, 0, width, height);
+            severBannerPaint.setShader(null);
+            if (style == 1) {
+                severBannerPaint.setStyle(Paint.Style.FILL);
+                severBannerPaint.setColor(0x1D9FD9FF);
+                severBannerPath.reset();
+                severBannerPath.moveTo(-dp(12), height * .64f);
+                severBannerPath.lineTo(width * .18f, height * .48f);
+                severBannerPath.lineTo(width * .34f, height * .83f);
+                severBannerPath.lineTo(width * .17f, height * .96f);
+                severBannerPath.close();
+                canvas.drawPath(severBannerPath, severBannerPaint);
+
+                severBannerPaint.setColor(0x197DAED8);
+                severBannerPath2.reset();
+                severBannerPath2.moveTo(width * .77f, height * .48f);
+                severBannerPath2.lineTo(width + dp(16), height * .61f);
+                severBannerPath2.lineTo(width * .88f, height * .9f);
+                severBannerPath2.lineTo(width * .69f, height * .7f);
+                severBannerPath2.close();
+                canvas.drawPath(severBannerPath2, severBannerPaint);
+            } else {
+                severBannerPaint.setStyle(Paint.Style.STROKE);
+                severBannerPaint.setStrokeWidth(dp(1.2f));
+                severBannerPaint.setColor(0x447AB7E5);
+                severBannerPath.reset();
+                severBannerPath.moveTo(-dp(12), height * .82f);
+                severBannerPath.cubicTo(width * .28f, height * .32f, width * .62f, height * 1.05f, width + dp(14), height * .56f);
+                canvas.drawPath(severBannerPath, severBannerPaint);
+
+                severBannerPaint.setStrokeWidth(dp(.7f));
+                severBannerPaint.setColor(0x337DB7E3);
+                severBannerPath2.reset();
+                severBannerPath2.moveTo(-dp(18), height * .95f);
+                severBannerPath2.cubicTo(width * .24f, height * .53f, width * .6f, height * 1.2f, width + dp(12), height * .7f);
+                canvas.drawPath(severBannerPath2, severBannerPaint);
+            }
+            severBannerPaint.setStyle(Paint.Style.FILL);
+            canvas.restore();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             if (!capturing) {
@@ -1866,6 +1917,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 drawSeverBanner(canvas, y1);
+                drawSeverEffect(canvas, y1);
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;

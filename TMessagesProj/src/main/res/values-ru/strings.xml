@@ -264,7 +264,7 @@
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
     <string name="SeverStoreTitle">Sever Store</string>
-    <string name="SettingsSeverStoreSubtitle">Рамки, баннеры профиля и темы</string>
+    <string name="SettingsSeverStoreSubtitle">Рамки, баннеры, эффекты и темы</string>
     <string name="SeverStoreEyebrow">SEVER CRYSTAL · НА УСТРОЙСТВЕ</string>
     <string name="SeverStoreFrames">Рамки</string>
     <string name="SeverStoreBanners">Баннеры</string>
@@ -283,6 +283,12 @@
     <string name="SeverBannerAurora">Аврора</string>
     <string name="SeverBannerGlacierInfo">Спокойный ледяной отблеск</string>
     <string name="SeverBannerAuroraInfo">Слои холодного света</string>
+    <string name="SeverEffectNone">Спокойное стекло</string>
+    <string name="SeverEffectNoneInfo">Чистый профиль без эффектов</string>
+    <string name="SeverEffectFrost">Ледяные грани</string>
+    <string name="SeverEffectFrostInfo">Мягкие кристальные отражения</string>
+    <string name="SeverEffectPrism">Призменные дуги</string>
+    <string name="SeverEffectPrismInfo">Тонкие платиновые световые линии</string>
     <string name="SeverNicknameDefault">Серебро Sever</string>
     <string name="SeverNicknameIce">Ледяной голубой</string>
     <string name="SeverNicknamePlatinum">Платина</string>

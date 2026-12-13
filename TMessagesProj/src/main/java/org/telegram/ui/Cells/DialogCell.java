@@ -120,6 +120,7 @@ import org.telegram.ui.Components.ScamDrawable;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.StaticLayoutEx;
 import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
+import org.telegram.ui.Components.SeverCrystalPalette;
 import org.telegram.ui.Components.StatusDrawable;
 import org.telegram.ui.Components.SwipeGestureSettingsView;
 import org.telegram.ui.Components.Text;
@@ -790,7 +791,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         if (enabled) {
             heightDefault = 76;
             heightThreeLines = 82;
-            crystalSurfaceDrawable = new SeverCrystalSurfaceDrawable(dp(20));
+            crystalSurfaceDrawable = new SeverCrystalSurfaceDrawable(dp(SeverCrystalPalette.CARD_RADIUS_DP));
         } else {
             heightDefault = 70;
             heightThreeLines = 76;

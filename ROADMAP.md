@@ -6,6 +6,8 @@
 - [x] Set Sever Crystal as the default theme and use the Sever mark in first-party surfaces.
 - [x] Add reusable crystal surface primitives and restyle the conversation list and profile header.
 - [x] Add an interactive local Sever Store for theme and profile decorations.
+- [x] Add cached crystal facets, glass treatment for phone entry, and locally applied profile effects.
+- [x] Add an Android instrumentation check for crystal surface bounds and press feedback.
 - [ ] Apply the design system to chat, search, settings, calls, and authorization screens.
 
 ## Sever services

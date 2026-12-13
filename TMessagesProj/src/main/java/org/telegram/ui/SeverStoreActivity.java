@@ -40,6 +40,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
+import org.telegram.ui.Components.SeverCrystalPalette;
 
 /** An honest, on-device catalog for Sever decorations and themes. */
 public class SeverStoreActivity extends BaseFragment {
@@ -62,7 +63,7 @@ public class SeverStoreActivity extends BaseFragment {
             {R.string.SeverFrameCrystal, R.string.SeverFrameFrost, R.string.SeverFramePrism},
             {R.string.SeverBannerGlacier, R.string.SeverBannerAurora},
             {R.string.SeverNicknameDefault, R.string.SeverNicknameIce, R.string.SeverNicknamePlatinum},
-            {}, {}, {},
+            {R.string.SeverEffectNone, R.string.SeverEffectFrost, R.string.SeverEffectPrism}, {}, {},
             {R.string.SeverThemeCrystal, R.string.SeverThemeMidnight, R.string.SeverThemeArctic}
     };
 
@@ -70,7 +71,7 @@ public class SeverStoreActivity extends BaseFragment {
             {R.string.SeverFrameCrystalInfo, R.string.SeverFrameFrostInfo, R.string.SeverFramePrismInfo},
             {R.string.SeverBannerGlacierInfo, R.string.SeverBannerAuroraInfo},
             {R.string.SeverNicknameDefaultInfo, R.string.SeverNicknameIceInfo, R.string.SeverNicknamePlatinumInfo},
-            {}, {}, {},
+            {R.string.SeverEffectNoneInfo, R.string.SeverEffectFrostInfo, R.string.SeverEffectPrismInfo}, {}, {},
             {R.string.SeverThemeCrystalInfo, R.string.SeverThemeMidnightInfo, R.string.SeverThemeArcticInfo}
     };
 
@@ -165,6 +166,7 @@ public class SeverStoreActivity extends BaseFragment {
         selectedOptions[CATEGORY_FRAMES] = SeverCrystalSettings.getFrameStyle();
         selectedOptions[CATEGORY_BANNERS] = SeverCrystalSettings.getBannerStyle();
         selectedOptions[CATEGORY_NICKNAMES] = SeverCrystalSettings.getNicknameStyle();
+        selectedOptions[CATEGORY_EFFECTS] = SeverCrystalSettings.getEffectStyle();
         selectedOptions[CATEGORY_THEMES] = 0;
         if (Theme.getActiveTheme() != null) {
             String key = Theme.getActiveTheme().getKey();
@@ -226,7 +228,7 @@ public class SeverStoreActivity extends BaseFragment {
             card.setPadding(dp(11), dp(10), dp(11), dp(10));
             card.setBackground(pillBackground(selected ? 0x80273444 : 0x5418212C, selected ? 0xB9BAD6F0 : 0x447F98B2, 0xFFEEF7FF));
 
-            TextView icon = createText(context, iconForOption(category, i), 24, selected ? 0xFFEAF5FF : 0xFFB7C6D6, true);
+            TextView icon = createText(context, iconForOption(category, i), 24, selected ? SeverCrystalPalette.SILVER_100 : SeverCrystalPalette.SILVER_300, true);
             icon.setGravity(Gravity.CENTER);
             card.addView(icon, linearParams(42, 39, 0, 0, 0, 6));
             TextView name = createText(context, getString(labels[i]), 13, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), true);
@@ -250,6 +252,8 @@ public class SeverStoreActivity extends BaseFragment {
                 return option == 0 ? "◉" : option == 1 ? "◌" : "◇";
             case CATEGORY_BANNERS:
                 return option == 0 ? "⌁" : "≈";
+            case CATEGORY_EFFECTS:
+                return option == 0 ? "◇" : option == 1 ? "❄" : "⌒";
             case CATEGORY_NICKNAMES:
                 return "Aa";
             case CATEGORY_THEMES:
@@ -269,6 +273,9 @@ public class SeverStoreActivity extends BaseFragment {
                 break;
             case CATEGORY_NICKNAMES:
                 SeverCrystalSettings.setNicknameStyle(selectedOptions[category]);
+                break;
+            case CATEGORY_EFFECTS:
+                SeverCrystalSettings.setEffectStyle(selectedOptions[category]);
                 break;
             case CATEGORY_THEMES:
                 String key = selectedOptions[category] == 1 ? "Dark Blue" : selectedOptions[category] == 2 ? "Arctic Blue" : "Sever Crystal";
@@ -322,6 +329,10 @@ public class SeverStoreActivity extends BaseFragment {
         private int previewOption;
         private int ringShaderOption = -1;
         private Shader ringShader;
+        private int nicknameShaderOption = -1;
+        private Shader nicknameShader;
+        private int effectShaderOption = -1;
+        private Shader effectShader;
         private float touchX;
         private float touchY;
         private float downX;
@@ -341,6 +352,10 @@ public class SeverStoreActivity extends BaseFragment {
             if (previewCategory != type || previewOption != option) {
                 ringShader = null;
                 ringShaderOption = -1;
+                nicknameShader = null;
+                nicknameShaderOption = -1;
+                effectShader = null;
+                effectShaderOption = -1;
             }
             previewCategory = type;
             previewOption = option;
@@ -352,6 +367,10 @@ public class SeverStoreActivity extends BaseFragment {
             super.onSizeChanged(width, height, oldWidth, oldHeight);
             ringShader = null;
             ringShaderOption = -1;
+            nicknameShader = null;
+            nicknameShaderOption = -1;
+            effectShader = null;
+            effectShaderOption = -1;
         }
 
         @Override
@@ -394,10 +413,17 @@ public class SeverStoreActivity extends BaseFragment {
                     paint.setTextSize(dp(62));
                     paint.setTypeface(AndroidUtilities.bold());
                     paint.setTextAlign(Paint.Align.CENTER);
-                    paint.setShader(new LinearGradient(cx - dp(60), cy - dp(32), cx + dp(56), cy + dp(32),
-                            previewOption == 1 ? new int[]{0xFFE9F7FF, 0xFF79B9EF} : previewOption == 2 ? new int[]{0xFFFFFFFF, 0xFFAFBED0} : new int[]{0xFFE7F2FC, 0xFF9CCBFA}, null, Shader.TileMode.CLAMP));
+                    if (nicknameShader == null || nicknameShaderOption != previewOption) {
+                        nicknameShader = new LinearGradient(cx - dp(60), cy - dp(32), cx + dp(56), cy + dp(32),
+                                previewOption == 1 ? new int[]{0xFFE9F7FF, 0xFF79B9EF} : previewOption == 2 ? new int[]{0xFFFFFFFF, 0xFFAFBED0} : new int[]{0xFFE7F2FC, 0xFF9CCBFA}, null, Shader.TileMode.CLAMP);
+                        nicknameShaderOption = previewOption;
+                    }
+                    paint.setShader(nicknameShader);
                     canvas.drawText("Aa", cx, cy + dp(21), paint);
                     paint.setShader(null);
+                    break;
+                case CATEGORY_EFFECTS:
+                    drawEffect(canvas, cx, cy, radius, previewOption);
                     break;
                 case CATEGORY_THEMES:
                     drawThemeCard(canvas, cx, cy, radius, previewOption);
@@ -436,6 +462,55 @@ public class SeverStoreActivity extends BaseFragment {
             path.moveTo(rect.left + dp(13), cy + dp(11));
             path.cubicTo(cx - dp(24), cy + dp(30), cx + dp(7), cy - dp(22), rect.right - dp(12), cy + dp(7));
             linePaint.setColor(0x5586B8E4);
+            canvas.drawPath(path, linePaint);
+        }
+
+        private void drawEffect(Canvas canvas, float cx, float cy, float radius, int option) {
+            if (option == 0) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(1.4f));
+                paint.setColor(0x779FC7E8);
+                canvas.drawCircle(cx, cy, radius * .62f, paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0x332D4054);
+                canvas.drawCircle(cx, cy, radius * .58f, paint);
+                return;
+            }
+            if (option == 1) {
+                paint.setStyle(Paint.Style.FILL);
+                if (effectShader == null || effectShaderOption != option) {
+                    effectShader = new LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius,
+                            new int[]{0x6CEAF7FF, 0x245B9CCB, 0x086B9DD1}, null, Shader.TileMode.CLAMP);
+                    effectShaderOption = option;
+                }
+                paint.setShader(effectShader);
+                path.reset();
+                path.moveTo(cx - radius, cy - radius * .48f);
+                path.lineTo(cx - radius * .1f, cy - radius * .68f);
+                path.lineTo(cx + radius * .38f, cy + radius * .48f);
+                path.lineTo(cx - radius * .26f, cy + radius * .18f);
+                path.close();
+                canvas.drawPath(path, paint);
+                paint.setShader(null);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(1.2f));
+                paint.setColor(0x88D9F0FF);
+                canvas.drawPath(path, paint);
+                paint.setStyle(Paint.Style.FILL);
+                return;
+            }
+
+            linePaint.setStrokeWidth(dp(2f));
+            linePaint.setColor(0xA9D7EDFF);
+            path.reset();
+            path.moveTo(cx - radius, cy + radius * .25f);
+            path.cubicTo(cx - radius * .62f, cy - radius * .88f, cx + radius * .46f, cy - radius * .74f, cx + radius, cy - radius * .06f);
+            canvas.drawPath(path, linePaint);
+            linePaint.setStrokeWidth(dp(1f));
+            linePaint.setColor(0x6683B8E5);
+            path.reset();
+            path.moveTo(cx - radius * .9f, cy + radius * .49f);
+            path.cubicTo(cx - radius * .32f, cy - radius * .18f, cx + radius * .42f, cy + radius * .78f, cx + radius * .96f, cy + radius * .17f);
             canvas.drawPath(path, linePaint);
         }
 

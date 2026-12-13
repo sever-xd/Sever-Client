@@ -14,6 +14,7 @@ public final class SeverCrystalSettings {
     private static final String KEY_FRAME = "profile_frame";
     private static final String KEY_BANNER = "profile_banner";
     private static final String KEY_NICKNAME = "profile_nickname";
+    private static final String KEY_EFFECT = "profile_effect";
 
     private SeverCrystalSettings() {}
 
@@ -43,6 +44,14 @@ public final class SeverCrystalSettings {
 
     public static void setNicknameStyle(int style) {
         preferences().edit().putInt(KEY_NICKNAME, Math.max(0, Math.min(2, style))).apply();
+    }
+
+    public static int getEffectStyle() {
+        return preferences().getInt(KEY_EFFECT, 0);
+    }
+
+    public static void setEffectStyle(int style) {
+        preferences().edit().putInt(KEY_EFFECT, Math.max(0, Math.min(2, style))).apply();
     }
 
     public static int getNicknameColor(int fallback) {
