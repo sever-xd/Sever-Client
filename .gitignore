@@ -1,34 +1,16 @@
-# Rust
-/target/
-**/target/
-
-# Android / Gradle
-/.gradle/
-**/.gradle/
-**/build/
-local.properties
-gradle.properties.local
-*.jks
-*.keystore
-
-# Telegram auth state and local data
-*telegram-session*
-*.session
-*.session-journal
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
-
-# Worker credentials / package output
-worker/.dev.vars
-worker/node_modules/
-worker/.wrangler/
-
-# IDE / OS
 .idea/
-.DS_Store
-
-/android/app/src/main/jniLibs/
-/supabase/.temp/
-
-/android/.kotlin/
+.gradle/
+build/
+obj/
+*.iml
+local.properties
+TMessagesProj/.cxx/
+TMessagesProj/jniLibs/
+TMessagesProj/jniRes/
+**/.DS_Store
+TMessagesProj/afat/
+TMessagesProj_App/afat/
+TMessagesProj_AppHockeyApp/afat/
+TMessagesProj_AppStandalone/afat/
+TMessagesProj_AppHuawei/afat/
+TMessagesProj/jni/ffmpeg/build_android

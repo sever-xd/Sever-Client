@@ -1,60 +1,54 @@
 # Sever Client
 
-An independent Android Telegram client in development by Sever Development. Sever's customization service is separate from Telegram and must never receive Telegram session data.
+Sever is an unofficial Android client based on the official Telegram for Android source. It uses Telegram's standard Android interface and protocol implementation, with Sever package identity and launcher icon. It is not affiliated with Telegram.
 
-## Repository layout
+The project is distributed under Telegram upstream's GNU GPL v. 2 or later terms. See [LICENSE](LICENSE) and [Telegram's build guide](https://github.com/DrKLO/Telegram#compilation-guide).
 
-- `rust/sever-core/` — Grammers MTProto adapter and UniFFI boundary.
-- `android/` — Kotlin, Jetpack Compose, Room schema foundation, and app UI.
-- `worker/` — Cloudflare Worker for Sever-only appearance and role services.
-- `supabase/migrations/` — Sever service schema and row-level access policies.
-- `.github/workflows/` — CI and APK artifact assembly.
-- `THIRD_PARTY_NOTICES.md` — direct dependency license notes.
+For local builds, obtain your own Telegram API ID and hash and pass `-PtelegramApiId=... -PtelegramApiHash=...` to Gradle. Do not commit credentials. GitHub Actions reads `SEVER_TELEGRAM_API_ID` and `SEVER_TELEGRAM_API_HASH` repository secrets when configured. Without them, the upstream reproducible-build API values are used.
 
-## Architecture
+## Telegram messenger for Android
 
-```mermaid
-flowchart LR
-  UI[Compose UI] --> Repo[Android auth repository]
-  Repo --> FFI[Generated UniFFI bindings]
-  FFI --> Rust[Rust Tokio core / Grammers]
-  Rust -->|MTProto| Telegram[Telegram]
-  Rust -->|private local SQLite session| Device[Android no-backup storage]
-  UI -->|Optional style sync| Worker[Cloudflare Worker]
-  Worker -->|Supabase Auth + RLS| Supabase[Supabase profile store]
-```
+[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
+This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
 
-Studio sync uses a separate Sever email account. Android passes the email and password directly to Supabase Auth. The Supabase publishable key identifies the public client. The app keeps the access token in memory while the sync panel is open. The Worker at https://sever-customization-api.sever-xd.workers.dev verifies the token before saving colors, effect, speed, intensity, frame and badge visibility. Published styles are public. The Telegram account and local showcase are excluded.
+## Creating your Telegram Application
 
-## Glass interface (0.2.0 alpha)
+We welcome all developers to use our API and source code to create applications on our platform.
+There are several things we require from **all developers** for the moment.
 
-The inbox uses Material 3, bundled Manrope fonts, translucent gradient surfaces and touch highlights. Tap the chat header for the profile. Search matches names and public Telegram usernames in loaded pages. Profile photos are requested from Telegram on demand, with up to three concurrent downloads and 48 decoded thumbnails cached in memory.
+1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
+2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
+3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
+3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
+4. Please remember to publish **your** code too in order to comply with the licences.
 
-Telegram folders are read-only. Their rules are applied to the loaded dialogs. Use the extra pages button to include older chats. The category tabs and archive are local shortcuts. Muting rules use the dialog's explicit mute deadline. Account-wide notification defaults are not resolved. Refresh manually to update the list.
+### API, Protocol documentation
 
-## Current state
+Telegram API manuals: https://core.telegram.org/api
 
-The Android app includes phone, code and 2FA screens, a searchable list of loaded dialogs, manual refresh, paginated history, text sending and reactions. Tap a message to choose or remove a reaction. Attachments are represented by a label. Live Telegram behavior still needs device testing.
+MTproto protocol manuals: https://core.telegram.org/mtproto
 
-Open the studio before or after login for local display settings. The star has no effect on a Telegram subscription. Music preview uses a file chosen through Android's document picker. The optional spectrum uses the player's audio session and requires the Android audio recording permission. Audio selection lasts until the studio closes.
+### Compilation Guide
 
-### Local development
+**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
 
-1. Install Rust 1.85+ (edition 2024), Android SDK / NDK, JDK 21, and Gradle 8.9+.
-2. Obtain your Telegram `api_id` and `api_hash` from Telegram's developer portal. Enter them on the device when launching a build without bundled keys. Runtime keys are held in memory. Optional Gradle properties `severTelegramApiId` and `severTelegramApiHash` embed the values in the APK, where they can be extracted.
-3. Generate Kotlin bindings from the Rust library using `uniffi-bindgen` as described in `.github/workflows/android.yml`.
-4. Run the cargo-ndk step from the workflow, then run `gradle -p android :app:testDebugUnitTest :app:assembleDebug` from the repository root.
+You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
 
-The first build is an API compatibility check. The selected Grammers upstream currently reports archived status, so do not ship before reviewing its maintenance and security posture.
+1. Clone the Telegram source code with its submodules:
+   ```bash
+   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
+   ```
+   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
+   ```bash
+   git submodule init && git submodule update --init --recursive --depth=1
+   ```
+2. Copy your release.keystore into TMessagesProj/config
+3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
+4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
+5. Open the project in the Studio (note that it should be opened, NOT imported).
+6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
+7. You are ready to compile Telegram.
 
-## Privacy
+### Localization
 
-Telegram authorization is handled locally by Rust and the Grammers client. The app stores the session under its private `noBackupFilesDir`; the Worker API accepts Sever appearance data only. Login data is not part of any Worker request. The session backend is not yet encrypted with an Android Keystore key; secure encrypted session persistence is a release blocker.
-
-Telegram's API ID/hash identify the client application and are not user session credentials, and may be entered locally at runtime. Never add phone numbers, codes, 2FA passwords, or session files to build config, logs, analytics, or support bundles.
-
-The project is licensed under MIT. Grammers is separately licensed MIT OR Apache-2.0; preserve applicable upstream notices when distributing builds.
-
-## Infrastructure configuration
-
-Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` as Cloudflare Worker variables and apply the SQL migration before deployment. The Worker verifies the caller through Supabase Auth and forwards appearance updates with that caller's JWT so Row Level Security applies. It never needs a Telegram credential or session. Cloudflare Workers Free and Supabase Free can support development within their quotas; no paid plan is required by this source tree, and provider limits may change. Deployment requires the operator's Cloudflare account credentials and is not run by CI.
+We moved all translations to https://translations.telegram.org/en/android/. Please use it.
