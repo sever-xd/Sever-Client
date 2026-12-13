@@ -30,3 +30,5 @@ worker/.wrangler/
 
 /android/app/src/main/jniLibs/
 /supabase/.temp/
+
+/android/.kotlin/

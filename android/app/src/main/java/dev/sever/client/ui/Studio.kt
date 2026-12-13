@@ -1,6 +1,7 @@
 package dev.sever.client.ui
 
 import androidx.activity.compose.BackHandler
+import dev.sever.client.data.SeverStyle
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -47,6 +48,15 @@ internal fun Studio(close: () -> Unit) {
         if (alias.isNotBlank() || number.isNotBlank() || gift.isNotBlank()) {
             Text("Локальная витрина · владение не подтверждено", color = Color.LightGray, fontSize = 12.sp)
             Text(listOf(gift, alias, number).filter { it.isNotBlank() }.joinToString("   ·   "), fontWeight = FontWeight.Bold)
+        }
+        Sync(if (color != null && accent != null)
+            SeverStyle(hex, second, effect, speed, strength, frame, true) else null) { style ->
+            hex = style.color
+            second = style.accent
+            effect = style.effect
+            speed = style.speed
+            strength = style.intensity
+            frame = style.frame
         }
         Music()
         Text("Локальный предпросмотр. Имя и звезда Premium видны только здесь. Подписка Telegram не меняется.",

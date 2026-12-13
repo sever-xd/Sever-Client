@@ -2,8 +2,15 @@ package dev.sever.client.ui
 
 import org.junit.Assert.*
 import org.junit.Test
+import dev.sever.client.data.SeverStyle
 
 class StudioTest {
+    @Test fun styleBounds() {
+        val style = SeverStyle("ffffff", "#ABCDEF", "Неон", 1f, 0f, true, true)
+        assertThrows(IllegalArgumentException::class.java) { style.copy(color = "#gg0000") }
+        assertThrows(IllegalArgumentException::class.java) { style.copy(speed = Float.NaN) }
+        assertThrows(IllegalArgumentException::class.java) { style.copy(intensity = 1.01f) }
+    }
     @Test fun fftBins() {
         val data = byteArrayOf(100, 100, 3, 4, 0, 0)
         val bands = spectrum(data)

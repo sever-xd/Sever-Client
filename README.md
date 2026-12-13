@@ -20,11 +20,11 @@ flowchart LR
   FFI --> Rust[Rust Tokio core / Grammers]
   Rust -->|MTProto| Telegram[Telegram]
   Rust -->|private local SQLite session| Device[Android no-backup storage]
-  UI -. future Sever appearance sync .-> Worker[Cloudflare Worker]
-  Worker -. Supabase Auth + RLS .-> Supabase[Supabase profile store]
+  UI -->|Optional style sync| Worker[Cloudflare Worker]
+  Worker -->|Supabase Auth + RLS| Supabase[Supabase profile store]
 ```
 
-The Telegram login path is implemented locally. The dotted customization path is scaffolded in the Worker and database migration, but the Android app does not call it yet. Telegram messages and sessions are never part of that service path.
+Studio sync uses a separate Sever email account. Android passes the email and password directly to Supabase Auth. The Supabase publishable key identifies the public client. The app keeps the access token in memory while the sync panel is open. The Worker at https://sever-customization-api.sever-xd.workers.dev verifies the token before saving colors, effect, speed, intensity, frame and badge visibility. Published styles are public. The Telegram account and local showcase are excluded.
 
 ## Current state
 
