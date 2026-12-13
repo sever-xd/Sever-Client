@@ -119,6 +119,7 @@ import org.telegram.ui.Components.RLottieDrawable;
 import org.telegram.ui.Components.ScamDrawable;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.StaticLayoutEx;
+import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
 import org.telegram.ui.Components.StatusDrawable;
 import org.telegram.ui.Components.SwipeGestureSettingsView;
 import org.telegram.ui.Components.Text;
@@ -188,6 +189,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean hasNameInMessage;
     private TextPaint currentMessagePaint;
     private Paint buttonBackgroundPaint;
+    private SeverCrystalSurfaceDrawable crystalSurfaceDrawable;
+    private boolean crystalStyle;
     CanvasButton canvasButton;
     DialogCellDelegate delegate;
     private boolean applyName;
@@ -779,6 +782,32 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         avatarImage.setAllowLoadingOnAttachedOnly(true);
     }
 
+    public void setCrystalStyle(boolean enabled) {
+        if (crystalStyle == enabled) {
+            return;
+        }
+        crystalStyle = enabled;
+        if (enabled) {
+            heightDefault = 76;
+            heightThreeLines = 82;
+            crystalSurfaceDrawable = new SeverCrystalSurfaceDrawable(dp(20));
+        } else {
+            heightDefault = 70;
+            heightThreeLines = 76;
+            crystalSurfaceDrawable = null;
+        }
+        requestLayout();
+        invalidate();
+    }
+
+    @Override
+    protected void dispatchSetPressed(boolean pressed) {
+        super.dispatchSetPressed(pressed);
+        if (crystalSurfaceDrawable != null) {
+            crystalSurfaceDrawable.setPressed(pressed);
+        }
+    }
+
     @Override
     public void requestLayout() {
         if (getParent() != null && getParent().isLayoutRequested()) {
@@ -1082,7 +1111,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     private int getCollapsedHeight() {
         int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault);
-        if (useSeparator || true) {
+        if (crystalStyle) {
+            height += dp(8);
+        } else if (useSeparator || true) {
             height += 1;
         }
         if (twoLinesForName) {
@@ -4093,6 +4124,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             gtx += translationX;
         }
 
+        if (crystalStyle && crystalSurfaceDrawable != null) {
+            crystalSurfaceDrawable.setBounds(dp(7), dp(3), getMeasuredWidth() - dp(7), getMeasuredHeight() - dp(3));
+            crystalSurfaceDrawable.setPressed(isPressed());
+            crystalSurfaceDrawable.draw(canvas);
+        }
+
         float cornersRadius = dp(8) * cornerProgress;
         if (isSelected) {
             rect.set(0, 0, getMeasuredWidth(), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress));
@@ -4892,7 +4929,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             canvas.restore();
         }
 
-        if (useSeparator) {
+        if (useSeparator && !crystalStyle) {
             int left;
             if (fullSeparator || currentDialogFolderId != 0 && archiveHidden && !fullSeparator2 || fullSeparator2 && !archiveHidden) {
                 left = 0;

@@ -1,0 +1,512 @@
+/*
+ * Sever Client is based on the Telegram Android source code.
+ * This file is licensed under the GNU GPL v. 2 or later.
+ * Copyright Sever Development, 2026.
+ */
+package org.telegram.ui;
+
+import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.LocaleController.getString;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.messenger.SeverCrystalSettings;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
+
+/** An honest, on-device catalog for Sever decorations and themes. */
+public class SeverStoreActivity extends BaseFragment {
+    private static final int CATEGORY_FRAMES = 0;
+    private static final int CATEGORY_BANNERS = 1;
+    private static final int CATEGORY_NICKNAMES = 2;
+    private static final int CATEGORY_EFFECTS = 3;
+    private static final int CATEGORY_MUSIC = 4;
+    private static final int CATEGORY_BADGES = 5;
+    private static final int CATEGORY_THEMES = 6;
+    private static final int CATEGORY_COUNT = 7;
+
+    private static final int[] CATEGORY_LABELS = {
+            R.string.SeverStoreFrames, R.string.SeverStoreBanners, R.string.SeverStoreNicknames,
+            R.string.SeverStoreEffects, R.string.SeverStoreMusic, R.string.SeverStoreBadges,
+            R.string.SeverStoreThemes
+    };
+
+    private static final int[][] OPTION_LABELS = {
+            {R.string.SeverFrameCrystal, R.string.SeverFrameFrost, R.string.SeverFramePrism},
+            {R.string.SeverBannerGlacier, R.string.SeverBannerAurora},
+            {R.string.SeverNicknameDefault, R.string.SeverNicknameIce, R.string.SeverNicknamePlatinum},
+            {}, {}, {},
+            {R.string.SeverThemeCrystal, R.string.SeverThemeMidnight, R.string.SeverThemeArctic}
+    };
+
+    private static final int[][] OPTION_DESCRIPTIONS = {
+            {R.string.SeverFrameCrystalInfo, R.string.SeverFrameFrostInfo, R.string.SeverFramePrismInfo},
+            {R.string.SeverBannerGlacierInfo, R.string.SeverBannerAuroraInfo},
+            {R.string.SeverNicknameDefaultInfo, R.string.SeverNicknameIceInfo, R.string.SeverNicknamePlatinumInfo},
+            {}, {}, {},
+            {R.string.SeverThemeCrystalInfo, R.string.SeverThemeMidnightInfo, R.string.SeverThemeArcticInfo}
+    };
+
+    private int category = CATEGORY_FRAMES;
+    private int[] selectedOptions = new int[CATEGORY_COUNT];
+    private LinearLayout chipsContainer;
+    private LinearLayout optionsContainer;
+    private CrystalPreviewView previewView;
+    private TextView titleView;
+    private TextView detailView;
+    private TextView applyButton;
+    private TextView availabilityView;
+    private TextView localNoteView;
+
+    @Override
+    public View createView(Context context) {
+        setHasOwnBackground(true);
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setAllowOverlayTitle(true);
+        actionBar.setTitle(getString(R.string.SeverStoreTitle));
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) finishFragment();
+            }
+        });
+
+        FrameLayout root = new FrameLayout(context);
+        root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
+        ScrollView scrollView = new ScrollView(context);
+        scrollView.setClipToPadding(false);
+        scrollView.setFillViewport(true);
+        root.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(14), dp(18), dp(30));
+        scrollView.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView eyebrow = createText(context, getString(R.string.SeverStoreEyebrow), 11, 0xFF9DB9D3, true);
+        eyebrow.setLetterSpacing(0.13f);
+        content.addView(eyebrow, linearParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 9));
+
+        titleView = createText(context, "", 25, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), true);
+        content.addView(titleView, linearParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 3));
+        detailView = createText(context, "", 14, getThemedColor(Theme.key_windowBackgroundWhiteGrayText2), false);
+        content.addView(detailView, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 15));
+
+        FrameLayout previewFrame = new FrameLayout(context);
+        previewFrame.setBackground(new SeverCrystalSurfaceDrawable(dp(26)));
+        previewView = new CrystalPreviewView(context);
+        previewFrame.addView(previewView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        content.addView(previewFrame, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, 204, 0, 0, 0, 18));
+
+        HorizontalScrollView categoryScroll = new HorizontalScrollView(context);
+        categoryScroll.setHorizontalScrollBarEnabled(false);
+        chipsContainer = new LinearLayout(context);
+        chipsContainer.setOrientation(LinearLayout.HORIZONTAL);
+        categoryScroll.addView(chipsContainer, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(categoryScroll, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, 42, 0, 0, 0, 12));
+
+        optionsContainer = new LinearLayout(context);
+        optionsContainer.setOrientation(LinearLayout.HORIZONTAL);
+        HorizontalScrollView optionsScroll = new HorizontalScrollView(context);
+        optionsScroll.setHorizontalScrollBarEnabled(false);
+        optionsScroll.addView(optionsContainer, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(optionsScroll, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, 134, 0, 0, 0, 12));
+
+        availabilityView = createText(context, "", 13, getThemedColor(Theme.key_windowBackgroundWhiteGrayText2), false);
+        availabilityView.setGravity(Gravity.CENTER_VERTICAL);
+        content.addView(availabilityView, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 12));
+
+        applyButton = createText(context, "", 15, 0xFF101720, true);
+        applyButton.setGravity(Gravity.CENTER);
+        applyButton.setBackground(pillBackground(0xFFD4E7F8, 0xFFADC9E2, 0xFFFFFFFF));
+        if (Build.VERSION.SDK_INT >= 23) applyButton.setForeground(Theme.createSelectorDrawable(0x22FFFFFF, 1));
+        applyButton.setOnClickListener(v -> applySelection());
+        content.addView(applyButton, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, 52, 0, 0, 0, 11));
+
+        localNoteView = createText(context, getString(R.string.SeverStoreLocalNote), 12, getThemedColor(Theme.key_windowBackgroundWhiteGrayText3), false);
+        localNoteView.setGravity(Gravity.CENTER);
+        content.addView(localNoteView, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 0));
+
+        loadSelectedOptions();
+        renderCategories(context);
+        renderCategory();
+        fragmentView = root;
+        return fragmentView;
+    }
+
+    private void loadSelectedOptions() {
+        selectedOptions[CATEGORY_FRAMES] = SeverCrystalSettings.getFrameStyle();
+        selectedOptions[CATEGORY_BANNERS] = SeverCrystalSettings.getBannerStyle();
+        selectedOptions[CATEGORY_NICKNAMES] = SeverCrystalSettings.getNicknameStyle();
+        selectedOptions[CATEGORY_THEMES] = 0;
+        if (Theme.getActiveTheme() != null) {
+            String key = Theme.getActiveTheme().getKey();
+            selectedOptions[CATEGORY_THEMES] = "Dark Blue".equals(key) ? 1 : "Arctic Blue".equals(key) ? 2 : 0;
+        }
+    }
+
+    private void renderCategories(Context context) {
+        chipsContainer.removeAllViews();
+        for (int i = 0; i < CATEGORY_COUNT; i++) {
+            final int item = i;
+            TextView chip = createText(context, getString(CATEGORY_LABELS[i]), 13, i == category ? 0xFF111923 : getThemedColor(Theme.key_windowBackgroundWhiteBlackText), i == category);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(15), 0, dp(15), 0);
+            chip.setBackground(pillBackground(i == category ? 0xFFD7E9F8 : 0x261C2835, i == category ? 0xFFABC7E0 : 0x66879DB3, 0xFFF1F8FF));
+            chip.setOnClickListener(v -> {
+                if (category != item) {
+                    category = item;
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                    renderCategories(context);
+                    renderCategory();
+                }
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+            params.rightMargin = dp(8);
+            chipsContainer.addView(chip, params);
+        }
+    }
+
+    private void renderCategory() {
+        int[] labels = OPTION_LABELS[category];
+        int[] descriptions = OPTION_DESCRIPTIONS[category];
+        boolean available = labels.length > 0;
+        if (available) {
+            selectedOptions[category] = Math.max(0, Math.min(selectedOptions[category], labels.length - 1));
+            titleView.setText(getString(labels[selectedOptions[category]]));
+            detailView.setText(getString(descriptions[selectedOptions[category]]));
+        } else {
+            titleView.setText(getString(CATEGORY_LABELS[category]));
+            detailView.setText(getString(R.string.SeverStoreComingSoon));
+        }
+        previewView.setPreview(category, selectedOptions[category]);
+        renderOptions(labels, descriptions);
+        availabilityView.setText(available ? getString(R.string.SeverStoreAvailableLocally) : getString(category == CATEGORY_BADGES ? R.string.SeverStoreBadgesUnavailable : R.string.SeverStoreServiceUnavailable));
+        applyButton.setText(getString(available ? R.string.SeverStoreApply : R.string.SeverStoreUnavailable));
+        applyButton.setEnabled(available);
+        applyButton.setAlpha(available ? 1f : .45f);
+    }
+
+    private void renderOptions(int[] labels, int[] descriptions) {
+        Context context = getContext();
+        optionsContainer.removeAllViews();
+        for (int i = 0; i < labels.length; i++) {
+            final int item = i;
+            boolean selected = i == selectedOptions[category];
+            LinearLayout card = new LinearLayout(context);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(11), dp(10), dp(11), dp(10));
+            card.setBackground(pillBackground(selected ? 0x80273444 : 0x5418212C, selected ? 0xB9BAD6F0 : 0x447F98B2, 0xFFEEF7FF));
+
+            TextView icon = createText(context, iconForOption(category, i), 24, selected ? 0xFFEAF5FF : 0xFFB7C6D6, true);
+            icon.setGravity(Gravity.CENTER);
+            card.addView(icon, linearParams(42, 39, 0, 0, 0, 6));
+            TextView name = createText(context, getString(labels[i]), 13, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), true);
+            card.addView(name, linearParams(112, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 2));
+            TextView info = createText(context, getString(descriptions[i]), 11, getThemedColor(Theme.key_windowBackgroundWhiteGrayText2), false);
+            card.addView(info, linearParams(112, ViewGroup.LayoutParams.WRAP_CONTENT, 0, 0, 0, 0));
+            card.setOnClickListener(v -> {
+                selectedOptions[category] = item;
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                renderCategory();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(140), dp(122));
+            params.rightMargin = dp(9);
+            optionsContainer.addView(card, params);
+        }
+    }
+
+    private String iconForOption(int type, int option) {
+        switch (type) {
+            case CATEGORY_FRAMES:
+                return option == 0 ? "◉" : option == 1 ? "◌" : "◇";
+            case CATEGORY_BANNERS:
+                return option == 0 ? "⌁" : "≈";
+            case CATEGORY_NICKNAMES:
+                return "Aa";
+            case CATEGORY_THEMES:
+                return option == 0 ? "✧" : option == 1 ? "◒" : "❄";
+            default:
+                return "✧";
+        }
+    }
+
+    private void applySelection() {
+        switch (category) {
+            case CATEGORY_FRAMES:
+                SeverCrystalSettings.setFrameStyle(selectedOptions[category]);
+                break;
+            case CATEGORY_BANNERS:
+                SeverCrystalSettings.setBannerStyle(selectedOptions[category]);
+                break;
+            case CATEGORY_NICKNAMES:
+                SeverCrystalSettings.setNicknameStyle(selectedOptions[category]);
+                break;
+            case CATEGORY_THEMES:
+                String key = selectedOptions[category] == 1 ? "Dark Blue" : selectedOptions[category] == 2 ? "Arctic Blue" : "Sever Crystal";
+                Theme.ThemeInfo info = Theme.getTheme(key);
+                if (info != null) Theme.applyTheme(info);
+                finishFragment();
+                return;
+        }
+        previewView.invalidate();
+        if (applyButton != null) {
+            applyButton.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            applyButton.setText(getString(R.string.SeverStoreApplied));
+            applyButton.postDelayed(() -> {
+                if (applyButton != null && !isFinished) applyButton.setText(getString(R.string.SeverStoreApply));
+            }, 1200);
+        }
+    }
+
+    private TextView createText(Context context, String text, float size, int color, boolean bold) {
+        TextView view = new TextView(context);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setTypeface(bold ? AndroidUtilities.bold() : AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        view.setIncludeFontPadding(true);
+        return view;
+    }
+
+    private LinearLayout.LayoutParams linearParams(int width, int height, int left, int top, int right, int bottom) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
+        params.setMargins(dp(left), dp(top), dp(right), dp(bottom));
+        return params;
+    }
+
+    private GradientDrawable pillBackground(int color, int stroke, int highlight) {
+        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{highlight, color});
+        drawable.setCornerRadius(dp(18));
+        drawable.setStroke(dp(1), stroke);
+        return drawable;
+    }
+
+    private final class CrystalPreviewView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final RectF rect = new RectF();
+        private final SeverCrystalSurfaceDrawable surface = new SeverCrystalSurfaceDrawable(dp(24));
+        private int previewCategory;
+        private int previewOption;
+        private int ringShaderOption = -1;
+        private Shader ringShader;
+        private float touchX;
+        private float touchY;
+        private float downX;
+        private float downY;
+        private SpringAnimation xSpring;
+        private SpringAnimation ySpring;
+
+        CrystalPreviewView(Context context) {
+            super(context);
+            setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            linePaint.setStyle(Paint.Style.STROKE);
+            linePaint.setStrokeWidth(dp(1.2f));
+            setContentDescription(getString(R.string.SeverStorePreview));
+        }
+
+        void setPreview(int type, int option) {
+            if (previewCategory != type || previewOption != option) {
+                ringShader = null;
+                ringShaderOption = -1;
+            }
+            previewCategory = type;
+            previewOption = option;
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            super.onSizeChanged(width, height, oldWidth, oldHeight);
+            ringShader = null;
+            ringShaderOption = -1;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int width = getWidth();
+            int height = getHeight();
+            surface.setBounds(0, 0, width, height);
+            surface.draw(canvas);
+            canvas.save();
+            canvas.translate(touchX, touchY);
+            float cx = width * .72f;
+            float cy = height * .48f;
+            float radius = Math.min(dp(66), height * .34f);
+            switch (previewCategory) {
+                case CATEGORY_FRAMES:
+                    int[] colors = previewOption == 1 ? new int[]{0xFFEAF7FF, 0xFF7AAED3, 0xFFDBF0FF, 0xFF5F8DAE, 0xFFEAF7FF}
+                            : previewOption == 2 ? new int[]{0xFFF4F7FF, 0xFFA8B7DB, 0xFFE0EAFF, 0xFF8F9FCC, 0xFFF4F7FF}
+                            : new int[]{0xFFE7F2FC, 0xFF9FC8EB, 0xFFDCEBFA, 0xFF86A9CF, 0xFFE7F2FC};
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(0x55212D3D);
+                    canvas.drawCircle(cx, cy, radius * .66f, paint);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(dp(5));
+                    if (ringShader == null || ringShaderOption != previewOption) {
+                        ringShader = new android.graphics.SweepGradient(cx, cy, colors, null);
+                        ringShaderOption = previewOption;
+                    }
+                    paint.setShader(ringShader);
+                    canvas.drawCircle(cx, cy, radius * .66f, paint);
+                    paint.setShader(null);
+                    paint.setStrokeWidth(dp(1));
+                    canvas.drawCircle(cx, cy, radius * .77f, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                    break;
+                case CATEGORY_BANNERS:
+                    drawBanner(canvas, cx, cy, radius, previewOption);
+                    break;
+                case CATEGORY_NICKNAMES:
+                    paint.setTextSize(dp(62));
+                    paint.setTypeface(AndroidUtilities.bold());
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setShader(new LinearGradient(cx - dp(60), cy - dp(32), cx + dp(56), cy + dp(32),
+                            previewOption == 1 ? new int[]{0xFFE9F7FF, 0xFF79B9EF} : previewOption == 2 ? new int[]{0xFFFFFFFF, 0xFFAFBED0} : new int[]{0xFFE7F2FC, 0xFF9CCBFA}, null, Shader.TileMode.CLAMP));
+                    canvas.drawText("Aa", cx, cy + dp(21), paint);
+                    paint.setShader(null);
+                    break;
+                case CATEGORY_THEMES:
+                    drawThemeCard(canvas, cx, cy, radius, previewOption);
+                    break;
+                default:
+                    drawUnavailablePreview(canvas, cx, cy, radius);
+                    break;
+            }
+            // A subtle crystal facet anchors the live preview without distracting from its silhouette.
+            path.reset();
+            path.moveTo(dp(20), height * .75f);
+            path.lineTo(dp(76), height * .64f);
+            path.lineTo(dp(111), height * .83f);
+            path.lineTo(dp(62), height * .91f);
+            path.close();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x187DB4E6);
+            canvas.drawPath(path, paint);
+            canvas.restore();
+        }
+
+        private void drawBanner(Canvas canvas, float cx, float cy, float radius, int option) {
+            rect.set(cx - radius, cy - radius * .55f, cx + radius, cy + radius * .55f);
+            paint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                    option == 0 ? new int[]{0x8069A4D3, 0xB91C2938, 0x709DCBEA} : new int[]{0x8B8AA7E7, 0xB91C2938, 0x8097D9F4},
+                    null, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, dp(18), dp(18), paint);
+            paint.setShader(null);
+            linePaint.setColor(0xBCE7F4FF);
+            linePaint.setStrokeWidth(dp(1.2f));
+            path.reset();
+            path.moveTo(rect.left + dp(8), cy);
+            path.cubicTo(cx - dp(26), cy - dp(26), cx + dp(8), cy + dp(26), rect.right - dp(8), cy - dp(3));
+            canvas.drawPath(path, linePaint);
+            path.reset();
+            path.moveTo(rect.left + dp(13), cy + dp(11));
+            path.cubicTo(cx - dp(24), cy + dp(30), cx + dp(7), cy - dp(22), rect.right - dp(12), cy + dp(7));
+            linePaint.setColor(0x5586B8E4);
+            canvas.drawPath(path, linePaint);
+        }
+
+        private void drawThemeCard(Canvas canvas, float cx, float cy, float radius, int option) {
+            rect.set(cx - radius * .77f, cy - radius * .73f, cx + radius * .77f, cy + radius * .73f);
+            int base = option == 1 ? 0xFF111922 : option == 2 ? 0xFFD7E2EA : 0xFF151D27;
+            paint.setColor(base);
+            canvas.drawRoundRect(rect, dp(19), dp(19), paint);
+            paint.setColor(option == 2 ? 0xFF7FAFD4 : 0xFF8DAAC4);
+            canvas.drawRoundRect(cx - radius * .50f, cy - dp(20), cx + radius * .45f, cy - dp(13), dp(4), dp(4), paint);
+            paint.setColor(option == 2 ? 0xFFEAF2F8 : 0xFF637589);
+            canvas.drawRoundRect(cx - radius * .50f, cy - dp(2), cx + radius * .27f, cy + dp(4), dp(4), dp(4), paint);
+            canvas.drawRoundRect(cx - radius * .50f, cy + dp(13), cx + radius * .50f, cy + dp(19), dp(4), dp(4), paint);
+        }
+
+        private void drawUnavailablePreview(Canvas canvas, float cx, float cy, float radius) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));
+            paint.setColor(0xFFB5CCE0);
+            canvas.drawCircle(cx, cy, radius * .54f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(AndroidUtilities.bold());
+            paint.setTextSize(dp(25));
+            canvas.drawText(previewCategory == CATEGORY_BADGES ? "✧" : "≈", cx, cy + dp(8), paint);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = event.getX() - touchX;
+                    downY = event.getY() - touchY;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    touchX = Math.max(-dp(12), Math.min(dp(12), event.getX() - downX));
+                    touchY = Math.max(-dp(8), Math.min(dp(8), event.getY() - downY));
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    springToRest(true);
+                    performClick();
+                    return true;
+            }
+            return super.onTouchEvent(event);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+
+        private void springToRest(boolean horizontal) {
+            if (horizontal) {
+                if (xSpring != null) xSpring.cancel();
+                xSpring = new SpringAnimation(new FloatValueHolder(touchX)).setSpring(new SpringForce(0).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY).setStiffness(360f));
+                xSpring.addUpdateListener((animation, value, velocity) -> { touchX = value; invalidate(); });
+                xSpring.start();
+                if (ySpring != null) ySpring.cancel();
+                ySpring = new SpringAnimation(new FloatValueHolder(touchY)).setSpring(new SpringForce(0).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY).setStiffness(360f));
+                ySpring.addUpdateListener((animation, value, velocity) -> { touchY = value; invalidate(); });
+                ySpring.start();
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (xSpring != null) xSpring.cancel();
+            if (ySpring != null) ySpring.cancel();
+            super.onDetachedFromWindow();
+        }
+    }
+
+}

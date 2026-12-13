@@ -1,0 +1,113 @@
+/*
+ * Sever Client is based on the Telegram Android source code.
+ * This file is licensed under the GNU GPL v. 2 or later.
+ * Copyright Sever Development, 2026.
+ */
+package org.telegram.ui.Components;
+
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/** A lightweight GPU-friendly crystal glass surface for Sever-owned UI. */
+public final class SeverCrystalSurfaceDrawable extends Drawable {
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint reflectionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private final Path clipPath = new Path();
+    private final float radius;
+    private int drawableAlpha = 255;
+    private boolean pressed;
+    private Shader fillShader;
+    private Shader reflectionShader;
+    private Shader rimShader;
+
+    public SeverCrystalSurfaceDrawable(float radiusPx) {
+        radius = radiusPx;
+        fillPaint.setStyle(Paint.Style.FILL);
+        reflectionPaint.setStyle(Paint.Style.FILL);
+        rimPaint.setStyle(Paint.Style.STROKE);
+        rimPaint.setStrokeWidth(1f);
+        pressPaint.setColor(0x18DCEEFF);
+        pressPaint.setStyle(Paint.Style.FILL);
+    }
+
+    public void setPressed(boolean pressed) {
+        if (this.pressed != pressed) {
+            this.pressed = pressed;
+            invalidateSelf();
+        }
+    }
+
+    @Override
+    protected void onBoundsChange(@NonNull Rect bounds) {
+        super.onBoundsChange(bounds);
+        rect.set(bounds);
+        rect.inset(0.5f, 0.5f);
+        clipPath.reset();
+        clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
+        fillShader = new LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
+                new int[]{0xD3212D3B, 0xCB141C27, 0xD20B1018},
+                new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP);
+        reflectionShader = new LinearGradient(rect.left, rect.top, rect.left, rect.top + rect.height() * 0.72f,
+                new int[]{0x36EDF7FF, 0x12B9D7F7, 0x00B9D7F7},
+                new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP);
+        rimShader = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                new int[]{0x8ADBEDFF, 0x3676A4D7, 0x44FFFFFF},
+                new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP);
+        fillPaint.setShader(fillShader);
+        reflectionPaint.setShader(reflectionShader);
+        rimPaint.setShader(rimShader);
+    }
+
+    @Override
+    public void draw(@NonNull Canvas canvas) {
+        if (rect.isEmpty()) {
+            return;
+        }
+        canvas.save();
+        canvas.clipPath(clipPath);
+        fillPaint.setAlpha(drawableAlpha);
+        reflectionPaint.setAlpha(drawableAlpha);
+        pressPaint.setAlpha(pressed ? Math.round(0x24 * drawableAlpha / 255f) : 0);
+        canvas.drawRoundRect(rect, radius, radius, fillPaint);
+        canvas.drawRoundRect(rect, radius, radius, reflectionPaint);
+        if (pressed) {
+            canvas.drawRoundRect(rect, radius, radius, pressPaint);
+        }
+        canvas.restore();
+        rimPaint.setAlpha(drawableAlpha);
+        canvas.drawRoundRect(rect, radius, radius, rimPaint);
+    }
+
+    @Override
+    public void setAlpha(int alpha) {
+        drawableAlpha = Math.max(0, Math.min(255, alpha));
+        invalidateSelf();
+    }
+
+    @Override
+    public void setColorFilter(@Nullable ColorFilter colorFilter) {
+        fillPaint.setColorFilter(colorFilter);
+        reflectionPaint.setColorFilter(colorFilter);
+        rimPaint.setColorFilter(colorFilter);
+        invalidateSelf();
+    }
+
+    @Override
+    public int getOpacity() {
+        return PixelFormat.TRANSLUCENT;
+    }
+}

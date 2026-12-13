@@ -2726,6 +2726,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         mainTabsActivityController = controller;
     }
 
+    public boolean shouldUseSeverCrystalChatCells() {
+        return initialDialogsType == DIALOGS_TYPE_DEFAULT
+                && !onlySelect
+                && folderId == 0
+                && communityId == 0
+                && TextUtils.isEmpty(searchString);
+    }
+
 
     private NotificationCenter.ObserversGroup observersGroup;
 
@@ -3438,7 +3446,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
+                logoDrawable = context.getResources().getDrawable(R.drawable.sever_crystal_mark).mutate();
                 logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                 // theme hook only recolors when the color differs from the last one applied
@@ -13633,6 +13641,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             Theme.turnOffAutoNight(BulletinFactory.of(this), () -> {
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
             });
+        });
+        io.addGap();
+        io.add(R.drawable.sever_crystal_mark, getString(R.string.SeverStoreTitle), () -> {
+            presentFragment(new SeverStoreActivity());
         });
         io.addGap();
         io.add(R.drawable.msg_contacts, getString(R.string.Contacts), () -> {
