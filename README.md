@@ -1,6 +1,6 @@
 # Sever Client
 
-Sever is an unofficial Android client based on the official Telegram for Android source. It uses Telegram's standard Android interface and protocol implementation, with Sever package identity and launcher icon. It is not affiliated with Telegram.
+Sever is an unofficial Android client based on the official Telegram for Android source. It uses Telegram's standard Android interface and protocol implementation, with a Sever name and launcher icon. The standalone build uses Telegram’s `.web` application-ID suffix so it can be installed alongside Telegram. It is not affiliated with Telegram.
 
 The project is distributed under Telegram upstream's GNU GPL v. 2 or later terms. See [LICENSE](LICENSE) and [Telegram's build guide](https://github.com/DrKLO/Telegram#compilation-guide).
 
