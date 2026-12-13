@@ -26,6 +26,12 @@ flowchart LR
 
 Studio sync uses a separate Sever email account. Android passes the email and password directly to Supabase Auth. The Supabase publishable key identifies the public client. The app keeps the access token in memory while the sync panel is open. The Worker at https://sever-customization-api.sever-xd.workers.dev verifies the token before saving colors, effect, speed, intensity, frame and badge visibility. Published styles are public. The Telegram account and local showcase are excluded.
 
+## Glass interface (0.2.0 alpha)
+
+The inbox uses Material 3, bundled Manrope fonts, translucent gradient surfaces and touch highlights. Tap the chat header for the profile. Search matches names and public Telegram usernames in loaded pages. Profile photos are requested from Telegram on demand, with up to three concurrent downloads and 48 decoded thumbnails cached in memory.
+
+Telegram folders are read-only. Their rules are applied to the loaded dialogs. Use the extra pages button to include older chats. The category tabs and archive are local shortcuts. Muting rules use the dialog's explicit mute deadline. Account-wide notification defaults are not resolved. Refresh manually to update the list.
+
 ## Current state
 
 The Android app includes phone, code and 2FA screens, a searchable list of loaded dialogs, manual refresh, paginated history, text sending and reactions. Tap a message to choose or remove a reaction. Attachments are represented by a label. Live Telegram behavior still needs device testing.

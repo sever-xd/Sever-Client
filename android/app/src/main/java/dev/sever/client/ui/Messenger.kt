@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.res.painterResource
+import dev.sever.client.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,7 +31,10 @@ internal fun Messenger(repo: TelegramAuthRepository, studio: () -> Unit) {
     var chats by remember { mutableStateOf(emptyList<Conversation>()) }
     var selected by remember { mutableStateOf<Conversation?>(null) }
     var entries by remember { mutableStateOf(emptyList<ChatEntry>()) }
-    var query by remember { mutableStateOf("") }
+    var folders by remember { mutableStateOf(emptyList<ChatFolder>()) }
+    val portraits = remember(repo) { Portraits(repo) }
+    val screens = rememberSaveableStateHolder()
+    var profile by remember(selected) { mutableStateOf(false) }
     var draft by remember(selected) { mutableStateOf("") }
     var moreChats by remember { mutableStateOf(false) }
     var moreEntries by remember { mutableStateOf(false) }
@@ -37,7 +43,7 @@ internal fun Messenger(repo: TelegramAuthRepository, studio: () -> Unit) {
     var reaction by remember(selected) { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val scroll = rememberLazyListState()
-    val inbox = rememberLazyListState()
+
     fun request(action: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -52,9 +58,15 @@ internal fun Messenger(repo: TelegramAuthRepository, studio: () -> Unit) {
     fun load(older: Boolean = false) = request {
         val chat = selected
         if (chat == null) {
+            if (!older) {
+                try { folders = withContext(Dispatchers.IO) { repo.core.chatFolders() } }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { notice = "Папки Telegram не обновились" }
+            }
             val page = withContext(Dispatchers.IO) { repo.core.conversations(!older) }
             chats = ((if (older) chats else emptyList()) + page).distinctBy { it.id }
-            moreChats = page.size == 40
+            // A Telegram folder marker can take up one slot in a page.
+            moreChats = page.isNotEmpty()
         } else {
             val before = if (older) entries.last().id else 0
             val page = withContext(Dispatchers.IO) { repo.core.history(chat.id, before) }
@@ -64,6 +76,7 @@ internal fun Messenger(repo: TelegramAuthRepository, studio: () -> Unit) {
         }
     }
     fun back() {
+        if (profile) { profile = false; return }
         if (busy) return
         selected = null
         entries = emptyList()
@@ -72,52 +85,57 @@ internal fun Messenger(repo: TelegramAuthRepository, studio: () -> Unit) {
     LaunchedEffect(selected) { load() }
     BackHandler(selected != null) { back() }
     val chat = selected
-    Column(Modifier.fillMaxSize().background(Color(0xFF0D0D10)).safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (chat != null) TextButton(onClick = ::back, enabled = !busy) { Text("Назад") }
-            Text(chat?.title ?: "Чаты", Modifier.weight(1f), fontSize = 23.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (chat == null) TextButton(onClick = studio, enabled = !busy) { Text("Студия") }
-            TextButton(onClick = { load() }, enabled = !busy) { Text("Обновить") }
-        }
+    Column(Modifier.fillMaxSize().aurora().safeDrawingPadding().imePadding().padding(horizontal = 14.dp)) {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        notice?.let { Text(it, color = Color(0xFFFFADB5), fontSize = 13.sp) }
+        notice?.let { Text(it, color = mist, fontSize = 13.sp) }
         if (chat == null) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Поиск по загруженным чатам") }, shape = RoundedCornerShape(20.dp))
-            val filtered = remember(query, chats) { chats.filter { it.title.contains(query.trim(), true) } }
-            LazyColumn(state = inbox, modifier = Modifier.weight(1f)) {
-                if (!busy && filtered.isEmpty()) item { Text("Нет диалогов", Modifier.padding(20.dp)) }
-                items(filtered, key = { it.id }) { row ->
-                    Row(Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                        entries = emptyList()
-                        moreEntries = false
-                        selected = row
-                    }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(48.dp).background(Color(0xFF571F2C), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(row.title.take(1).uppercase(), fontWeight = FontWeight.Bold)
-                        }
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(row.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(row.preview, color = Color.LightGray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text(row.kind, color = Color(0xFFE5939C), fontSize = 11.sp)
-                    }
+            screens.SaveableStateProvider("inbox") {
+                Inbox(chats, folders, portraits, busy, moreChats, { load() }, { load(true) }, studio) {
+                    entries = emptyList()
+                    moreEntries = false
+                    selected = it
                 }
-                if (moreChats) item { TextButton({ load(true) }, enabled = !busy) { Text("Ещё диалоги") } }
+            }
+        } else if (profile) {
+            Glyph(R.drawable.ic_back, "Назад", ::back)
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.fillMaxWidth().height(170.dp),contentAlignment=Alignment.Center) {
+                    Ribbon(Modifier.fillMaxSize())
+                    Portrait(chat, portraits, 126)
+                }
+                Text(chat.title,style=MaterialTheme.typography.titleLarge)
+                Text(chat.kind,color=mist)
+                if (chat.username.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text("@" + chat.username,Modifier.glass().padding(16.dp),color=lavender)
+                }
+                Button(onClick=::back,modifier=Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(if (chat.kind=="Канал") "Перейти в канал" else "Открыть чат")
+                }
             }
         } else {
+            Row(Modifier.fillMaxWidth().padding(vertical=8.dp).glass(26),verticalAlignment=Alignment.CenterVertically) {
+                Glyph(R.drawable.ic_back, "Назад", ::back)
+                Row(Modifier.weight(1f).clickable { profile = true }.padding(vertical=6.dp),
+                    verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Portrait(chat,portraits,42)
+                    Column {
+                        Text(chat.title,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
+                        Text(if(chat.username.isBlank()) chat.kind else "@"+chat.username,color=mist,fontSize=12.sp,maxLines=1)
+                    }
+                }
+                Glyph(R.drawable.ic_refresh, "Обновить") { load() }
+            }
             LazyColumn(Modifier.weight(1f), state = scroll, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!busy && entries.isEmpty()) item { Text("Нет сообщений") }
                 items(entries, key = { it.id }) { entry ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = if (entry.outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
-                        Column(Modifier.widthIn(max = 300.dp).background(
-                            if (entry.outgoing) Color(0xFF881F36) else Color(0xFF242429), RoundedCornerShape(18.dp)
-                        ).clickable(enabled = !busy) { reaction = entry.id }.padding(12.dp)) {
-                            if (!entry.outgoing && entry.author.isNotBlank()) Text(entry.author, fontWeight = FontWeight.Bold, color = Color(0xFFFFA0AB))
+                        Column(Modifier.widthIn(max = 300.dp).glass(19)
+                            .background(if (entry.outgoing) Color(0x885361C0) else Color.Transparent).clickable(enabled = !busy) { reaction = entry.id }.padding(12.dp)) {
+                            if (!entry.outgoing && entry.author.isNotBlank()) Text(entry.author, fontWeight = FontWeight.Bold, color = lavender)
                             Text(entry.body)
                             Text((if (entry.edited) "Изменено · " else "") + clock.format(Instant.ofEpochSecond(entry.sentAt)),
-                                color = Color.LightGray, fontSize = 11.sp)
+                                color = mist, fontSize = 11.sp)
                         }
                     }
                 }
@@ -148,7 +166,7 @@ internal fun Messenger(repo: TelegramAuthRepository, studio: () -> Unit) {
                         draft = ""
                         scroll.scrollToItem(0)
                     }
-                }, enabled = !busy && draft.isNotBlank()) { Text("Отправить") }
+                }, enabled = !busy && draft.isNotBlank()) { Icon(painterResource(R.drawable.ic_plane),"Отправить") }
             }
         }
     }

@@ -26,7 +26,7 @@ internal fun Studio(close: () -> Unit) {
     BackHandler(onBack = close)
     val prefs = LocalContext.current.getSharedPreferences("studio", 0)
     var name by remember { mutableStateOf(prefs.getString("name", "Sever").orEmpty()) }
-    var hex by remember { mutableStateOf(prefs.getString("hex", "#FF344F").orEmpty()) }
+    var hex by remember { mutableStateOf(prefs.getString("hex", "#A4B5FF").orEmpty()) }
     var second by remember { mutableStateOf(prefs.getString("second", "#7A72FF").orEmpty()) }
     var alias by remember { mutableStateOf(prefs.getString("alias", "").orEmpty()) }
     var number by remember { mutableStateOf(prefs.getString("number", "").orEmpty()) }
@@ -38,15 +38,15 @@ internal fun Studio(close: () -> Unit) {
     var frame by remember { mutableStateOf(prefs.getBoolean("frame", true)) }
     val color = parseHex(hex)
     val accent = parseHex(second)
-    Column(Modifier.fillMaxSize().background(Color(0xFF0D0D10)).safeDrawingPadding().imePadding()
+    Column(Modifier.fillMaxSize().aurora().safeDrawingPadding().imePadding()
         .verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Студия", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = close) { Text("Закрыть") }
         }
-        ProfilePreview(name, Color(color ?: 0xffff344f.toInt()), Color(accent ?: 0xffffffff.toInt()), effect, speed, strength, premium, frame)
+        ProfilePreview(name, Color(color ?: 0xffa4b5ff.toInt()), Color(accent ?: 0xffffffff.toInt()), effect, speed, strength, premium, frame)
         if (alias.isNotBlank() || number.isNotBlank() || gift.isNotBlank()) {
-            Text("Локальная витрина · владение не подтверждено", color = Color.LightGray, fontSize = 12.sp)
+            Text("Локальная витрина · владение не подтверждено", color = mist, fontSize = 12.sp)
             Text(listOf(gift, alias, number).filter { it.isNotBlank() }.joinToString("   ·   "), fontWeight = FontWeight.Bold)
         }
         Sync(if (color != null && accent != null)
@@ -60,10 +60,10 @@ internal fun Studio(close: () -> Unit) {
         }
         Music()
         Text("Локальный предпросмотр. Имя и звезда Premium видны только здесь. Подписка Telegram не меняется.",
-            color = Color.LightGray, fontSize = 13.sp)
+            color = mist, fontSize = 13.sp)
         OutlinedTextField(name, { name = it.take(32) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Имя") })
         OutlinedTextField(hex, { hex = it.take(7) }, Modifier.fillMaxWidth(), singleLine = true,
-            isError = color == null, label = { Text("Цвет HEX · #FF344F") })
+            isError = color == null, label = { Text("Цвет HEX · #A4B5FF") })
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Цвет","Градиент","Неон","Огонь","Лёд","Хром","Радуга").forEach {
                 FilterChip(effect == it, { effect = it }, { Text(it) })
@@ -119,7 +119,7 @@ private fun ProfilePreview(name: String, tint: Color, accent: Color, effect: Str
     }
     val x = phase * 320f
     val gradient = Brush.linearGradient(colors, Offset(x - 320f, 0f), Offset(x, 0f), TileMode.Repeated)
-    Column(Modifier.fillMaxWidth().background(Color(0xFF211E24), RoundedCornerShape(28.dp))
+    Column(Modifier.fillMaxWidth().glass(28)
         .background(Brush.radialGradient(listOf(tint.copy(alpha = strength * .7f), Color.Transparent),
             Offset(320f + 280f * kotlin.math.cos(phase * 6.283185f), 0f), 540f), RoundedCornerShape(28.dp))
         .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {

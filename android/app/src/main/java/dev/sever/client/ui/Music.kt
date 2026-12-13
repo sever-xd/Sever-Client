@@ -100,7 +100,7 @@ internal fun Music() {
         }
         onDispose { analyzer?.release() }
     }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().glass(24),colors=CardDefaults.cardColors(containerColor=Color.Transparent,contentColor=pearl)) {
         Column(Modifier.padding(14.dp)) {
             Text("Sever Music · локальный трек")
             file?.lastPathSegment?.let { Text(it.substringAfterLast('/'), maxLines = 1) }
@@ -109,7 +109,7 @@ internal fun Music() {
                 bars.forEachIndexed { index, level ->
                     val x = width * (index + .5f)
                     val half = size.height * .4f * level
-                    drawLine(Color(0xFFFF425A), Offset(x, center.y-half), Offset(x, center.y+half), width * .52f, StrokeCap.Round)
+                    drawLine(lavender, Offset(x, center.y-half), Offset(x, center.y+half), width * .52f, StrokeCap.Round)
                 }
             }
             Row {

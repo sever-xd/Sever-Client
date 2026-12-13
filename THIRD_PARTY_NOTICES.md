@@ -11,3 +11,5 @@ This inventory records direct dependencies selected for the initial foundation. 
 - **Cloudflare Workers Types and Wrangler** — retain package notices and licenses from the npm packages during distribution or deployment.
 
 The root project is MIT licensed. That license does not replace the terms of third-party components. The project is independent and is not endorsed by Telegram.
+
+Manrope (400, 600, 700 static instances), Copyright 2018 The Manrope Project Authors. SIL Open Font License 1.1. See android/app/src/main/res/raw/manrope_license.txt.

@@ -1,10 +1,10 @@
 <resources>
-    <color name="sever_ink">#0D0D0F</color>
+    <color name="sever_ink">#0A0D1A</color>
     <style name="Theme.Sever" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#F04452</item>
-        <item name="android:navigationBarColor">#0D0D0F</item>
-        <item name="android:statusBarColor">#0D0D0F</item>
+        <item name="android:colorAccent">#BBC6FF</item>
+        <item name="android:navigationBarColor">#0A0D1A</item>
+        <item name="android:statusBarColor">#0A0D1A</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

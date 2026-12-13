@@ -5,6 +5,9 @@ use grammers_mtsender::SenderPool;
 use grammers_session::storages::SqliteSession;
 use tokio::runtime::{Builder, Runtime};
 
+mod folders;
+use folders::ChatFolder;
+use grammers_client::{media::ChatPhoto, tl};
 uniffi::setup_scaffolding!();
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -42,6 +45,13 @@ pub struct Conversation {
     pub title: String,
     pub kind: String,
     pub preview: String,
+    pub username: String,
+    pub photo_id: i64,
+    pub unread: i32,
+    pub pinned: bool,
+    pub archived: bool,
+    pub folders: Vec<i32>,
+    pub timestamp: i64,
 }
 #[derive(uniffi::Record)]
 pub struct ChatEntry {
@@ -84,6 +94,8 @@ fn valid_text(text: &str) -> bool {
 
 struct CoreState {
     peers: HashMap<i64, PeerRef>,
+    photos: HashMap<i64, i64>,
+    filters: Vec<folders::Rule>,
     dialogs: Option<DialogIter>,
     client: Client,
     login: Option<LoginState>,
@@ -129,6 +141,8 @@ impl SeverCore {
                 client,
                 login: None,
                 peers: HashMap::new(),
+                photos: HashMap::new(),
+                filters: Vec::new(),
                 dialogs: None,
             }),
             api_hash,
@@ -209,11 +223,68 @@ impl SeverCore {
         }
     }
 
+    pub fn chat_folders(&self) -> Result<Vec<ChatFolder>, SeverError> {
+        let client = self.lock_state()?.client.clone();
+        let tl::enums::messages::DialogFilters::Filters(filters) = self
+            .runtime
+            .block_on(client.invoke(&tl::functions::messages::GetDialogFilters {}))
+            .map_err(|e| SeverError::Telegram(e.to_string()))?;
+        let me = if filters.filters.len() > 1 {
+            self.runtime
+                .block_on(client.get_me())
+                .map_err(|e| SeverError::Telegram(e.to_string()))?
+                .id()
+                .bot_api_dialog_id()
+        } else {
+            0
+        };
+        let rules: Vec<_> = filters
+            .filters
+            .into_iter()
+            .filter_map(|f| folders::Rule::parse(f, me))
+            .collect();
+        let out = rules.iter().map(|f| f.folder.clone()).collect();
+        self.lock_state()?.filters = rules;
+        Ok(out)
+    }
+
+    pub fn avatar(&self, chat: i64) -> Result<Vec<u8>, SeverError> {
+        let (client, peer) = self.resolve(chat)?;
+        let Some(photo_id) = self.lock_state()?.photos.get(&chat).copied() else {
+            return Ok(vec![]);
+        };
+        let photo = ChatPhoto {
+            raw: tl::enums::InputFileLocation::InputPeerPhotoFileLocation(
+                tl::types::InputPeerPhotoFileLocation {
+                    peer: peer.into(),
+                    photo_id,
+                    big: false,
+                },
+            ),
+        };
+        self.runtime.block_on(async {
+            let mut download = client.iter_download(&photo).chunk_size(65536);
+            let mut bytes = Vec::new();
+            while let Some(chunk) = download
+                .next()
+                .await
+                .map_err(|e| SeverError::Telegram(e.to_string()))?
+            {
+                if bytes.len() + chunk.len() > 524288 {
+                    return Ok(vec![]);
+                }
+                bytes.extend(chunk);
+            }
+            Ok(bytes)
+        })
+    }
+
     pub fn conversations(&self, reset: bool) -> Result<Vec<Conversation>, SeverError> {
         let mut state = self.lock_state()?;
         if reset || state.dialogs.is_none() {
             state.dialogs = Some(state.client.iter_dialogs());
             state.peers.clear();
+            state.photos.clear();
         }
         let mut result = Vec::new();
         for _ in 0..40 {
@@ -230,13 +301,50 @@ impl SeverCore {
             };
             let id = d.peer_id().bot_api_dialog_id();
             state.peers.insert(id, d.peer_ref());
+            let photo_id = match d.peer() {
+                Peer::User(u) => u.photo().map(|p| p.photo_id),
+                Peer::Group(g) => g.photo().map(|p| p.photo_id),
+                Peer::Channel(c) => c.photo().map(|p| p.photo_id),
+            };
+            if let Some(photo) = photo_id {
+                state.photos.insert(id, photo);
+            }
+            let tl::enums::Dialog::Dialog(raw) = &d.raw else {
+                continue;
+            };
+            let tl::enums::PeerNotifySettings::Settings(settings) = &raw.notify_settings;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs() as i64;
+            let archived = raw.folder_id == Some(1);
+            let flags = [
+                archived,
+                settings.mute_until.is_some_and(|t| i64::from(t) > now)
+                    && raw.unread_mentions_count == 0,
+                raw.unread_count == 0 && !raw.unread_mark,
+            ];
+            let folders = state
+                .filters
+                .iter()
+                .filter(|r| r.contains(id, folders::category(d.peer()), flags))
+                .map(|r| r.folder.id)
+                .collect();
             let kind = match d.peer() {
+                Peer::User(u) if u.is_bot() => "Бот",
                 Peer::User(_) => "Личный",
                 Peer::Group(_) => "Группа",
                 Peer::Channel(_) => "Канал",
             };
             result.push(Conversation {
                 id,
+                username: d.peer().username().unwrap_or_default().into(),
+                photo_id: photo_id.unwrap_or_default(),
+                unread: raw.unread_count,
+                pinned: raw.pinned,
+                archived,
+                folders,
+                timestamp: d.last_message.as_ref().map_or(0, |m| m.date().timestamp()),
                 title: d.peer().name().unwrap_or("Без имени").into(),
                 kind: kind.into(),
                 preview: d

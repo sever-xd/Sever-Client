@@ -17,8 +17,8 @@ android {
         applicationId = "dev.sever.client"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0-alpha"
         buildConfigField("String", "TELEGRAM_API_ID", "\"${localOrEnvironment("severTelegramApiId").filter { it.isDigit() }}\"")
         buildConfigField("String", "TELEGRAM_API_HASH", "\"${localOrEnvironment("severTelegramApiHash").filter { it.isLetterOrDigit() }}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }

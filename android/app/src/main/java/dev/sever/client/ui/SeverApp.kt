@@ -50,8 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private val Ink = Color(0xFF0D0D0F)
-private val Red = Color(0xFFF04452)
+
 
 @Composable
 fun SeverApp(viewModel: AuthViewModel = viewModel()) {
@@ -72,7 +71,7 @@ fun SeverApp(viewModel: AuthViewModel = viewModel()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF251014), Ink, Ink))),
+            .aurora(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -81,14 +80,14 @@ fun SeverApp(viewModel: AuthViewModel = viewModel()) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    modifier = Modifier.size(46.dp).background(Ink, RoundedCornerShape(14.dp)),
+                    modifier = Modifier.size(46.dp).glass(16),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(painterResource(R.drawable.sever_mark), contentDescription = null, modifier = Modifier.fillMaxSize())
                 }
                 Column {
                     Text("SEVER", fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                    Text("CLIENT  /  TELEGRAM", fontSize = 9.sp, color = Color(0xFF9C8588), letterSpacing = 1.4.sp)
+                    Text("CLIENT  /  TELEGRAM", fontSize = 9.sp, color = mist, letterSpacing = 1.4.sp)
                 }
             }
 
@@ -102,9 +101,10 @@ fun SeverApp(viewModel: AuthViewModel = viewModel()) {
                     AuthStage.CONFIG -> {
                         var id by remember { mutableStateOf("") }
                         var hash by remember { mutableStateOf("") }
-                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text("Подключить Telegram", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                            Text("Введите API ID и API Hash своего приложения с my.telegram.org. Ключи нужны при каждом новом запуске процесса и не записываются на диск.")
+                        Column(Modifier.fillMaxWidth().glass(28).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Ribbon(Modifier.fillMaxWidth().height(80.dp))
+                            Text("Подключить Telegram", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                            Text("Введите ключи приложения с my.telegram.org. Они хранятся в памяти до перезапуска клиента.", color = mist, fontSize = 14.sp)
                             OutlinedTextField(id, { id = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text("API ID") })
                             OutlinedTextField(hash, { hash = it.trim() }, Modifier.fillMaxWidth(), singleLine = true,
@@ -169,7 +169,7 @@ fun SeverApp(viewModel: AuthViewModel = viewModel()) {
             Text(
                 "Независимый клиент. Не связан с Telegram.",
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF806F72),
+                color = mist,
                 fontSize = 11.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
@@ -195,43 +195,43 @@ private fun AuthCard(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth()
-            .background(Color(0xD91B191B), RoundedCornerShape(28.dp))
+            .glass(28)
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(eyebrow, color = Red, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text(eyebrow, color = lavender, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
         Text(title, fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.SemiBold)
-        Text(description, color = Color(0xFFAA9FA1), fontSize = 13.sp, lineHeight = 19.sp)
+        Text(description, color = mist, fontSize = 13.sp, lineHeight = 19.sp)
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder, color = Color(0xFF746C6E)) },
+            placeholder = { Text(placeholder, color = mist) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Red,
-                unfocusedBorderColor = Color(0xFF383336),
-                focusedContainerColor = Color(0xFF111012),
-                unfocusedContainerColor = Color(0xFF111012),
+                focusedBorderColor = lavender,
+                unfocusedBorderColor = Color(0xFF7782AB),
+                focusedContainerColor = Color(0x6610162C),
+                unfocusedContainerColor = Color(0x6610162C),
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
             ),
         )
-        if (message != null) Text(message, color = Color(0xFFD8B8BC), fontSize = 12.sp)
+        if (message != null) Text(message, color = mist, fontSize = 12.sp)
         Button(
             onClick = onSubmit,
             enabled = !busy && value.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Red, disabledContainerColor = Color(0xFF63383D)),
+            colors = ButtonDefaults.buttonColors(containerColor = lavender, disabledContainerColor = Color(0xFF40486D)),
         ) {
             if (busy) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
             else Text(button, fontWeight = FontWeight.SemiBold)
         }
-        if (footnote != null) Text(footnote, color = Color(0xFF796E70), fontSize = 11.sp, lineHeight = 16.sp)
+        if (footnote != null) Text(footnote, color = mist, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
