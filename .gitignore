@@ -1,0 +1,32 @@
+# Rust
+/target/
+**/target/
+
+# Android / Gradle
+/.gradle/
+**/.gradle/
+**/build/
+local.properties
+gradle.properties.local
+*.jks
+*.keystore
+
+# Telegram auth state and local data
+*telegram-session*
+*.session
+*.session-journal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Worker credentials / package output
+worker/.dev.vars
+worker/node_modules/
+worker/.wrangler/
+
+# IDE / OS
+.idea/
+.DS_Store
+
+/android/app/src/main/jniLibs/
+/supabase/.temp/

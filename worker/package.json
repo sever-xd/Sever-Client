@@ -1,0 +1,19 @@
+{
+  "name": "sever-customization-worker",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --experimental-strip-types --test profile.test.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "typescript": "5.7.2",
+    "wrangler": "4.4.0"
+  },
+  "allowScripts": {
+    "workerd@1.20250320.0": true
+  }
+}
