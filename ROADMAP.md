@@ -10,6 +10,7 @@
 - [x] Add cached crystal facets, glass treatment for phone entry, and locally applied profile effects.
 - [x] Show the signed-in Telegram avatar in the Store preview and spring-morph between catalog selections.
 - [x] Repaint the current profile when local decorations change in the Store.
+- [x] Rotate the cached avatar-frame highlight on the signed-in profile and Store preview; disable it with reduced motion or on low-performance devices.
 - [x] Add Android instrumentation checks for crystal surface bounds, press feedback, and nickname color contrast.
 - [x] Reduce crystal reflection passes when liquid glass is disabled or the device performance class is low.
 - [x] Animate the signed-in nickname with one cached shader on supported dark themes; use contrast-adjusted static colors elsewhere.

@@ -5923,6 +5923,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
         avatarImage = new AvatarImageView(context) {
             private final Paint crystalRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Matrix crystalRimMatrix = new Matrix();
             private int crystalRimStyle = -1;
             private int crystalRimWidth;
             private int crystalRimHeight;
@@ -5960,6 +5961,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         crystalRimWidth = getWidth();
                         crystalRimHeight = getHeight();
                         crystalRimPaint.setShader(new SweepGradient(cx, cy, SeverCrystalSettings.getFrameColors(), null));
+                    }
+                    Shader frameShader = crystalRimPaint.getShader();
+                    boolean animateFrame = severNicknameAnimationActive
+                            && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                            && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+                    if (animateFrame) {
+                        float phase = (SystemClock.uptimeMillis() % 8000L) / 8000f;
+                        crystalRimMatrix.setRotate(phase * 360f, cx, cy);
+                        frameShader.setLocalMatrix(crystalRimMatrix);
+                        postInvalidateOnAnimation();
+                    } else {
+                        crystalRimMatrix.reset();
+                        frameShader.setLocalMatrix(crystalRimMatrix);
                     }
                     float radius = Math.min(getWidth(), getHeight()) / 2f - dp(1.5f);
                     canvas.drawCircle(cx, cy, radius, crystalRimPaint);

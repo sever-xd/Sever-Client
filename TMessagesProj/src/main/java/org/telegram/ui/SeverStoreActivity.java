@@ -794,6 +794,7 @@ public class SeverStoreActivity extends BaseFragment {
 
     private final class CrystalAvatarPreview extends BackupImageView {
         private final Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix frameMatrix = new Matrix();
         private boolean hasProfileData;
         private int frameStyle = -1;
         private int cachedWidth;
@@ -829,6 +830,18 @@ public class SeverStoreActivity extends BaseFragment {
                         ? new int[]{0xFFF4F7FF, 0xFFA8B7DB, 0xFFE0EAFF, 0xFF8F9FCC, 0xFFF4F7FF}
                         : new int[]{0xFFE7F2FC, 0xFF9FC8EB, 0xFFDCEBFA, 0xFF86A9CF, 0xFFE7F2FC};
                 framePaint.setShader(new android.graphics.SweepGradient(getWidth() / 2f, getHeight() / 2f, colors, null));
+            }
+            Shader frameShader = framePaint.getShader();
+            boolean animateFrame = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                    && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+            if (animateFrame) {
+                float phase = (SystemClock.uptimeMillis() % 8000L) / 8000f;
+                frameMatrix.setRotate(phase * 360f, getWidth() / 2f, getHeight() / 2f);
+                frameShader.setLocalMatrix(frameMatrix);
+                postInvalidateOnAnimation();
+            } else {
+                frameMatrix.reset();
+                frameShader.setLocalMatrix(frameMatrix);
             }
             canvas.drawCircle(getWidth() / 2f, getHeight() / 2f,
                     Math.min(getWidth(), getHeight()) / 2f - dp(3f), framePaint);
