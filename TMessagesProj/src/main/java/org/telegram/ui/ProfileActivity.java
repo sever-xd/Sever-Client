@@ -1625,7 +1625,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final Path severBannerPath = new Path();
         private final Path severBannerPath2 = new Path();
         private int severBannerWidth;
-        private int severBannerHeight;
         private int severBannerStyle = -1;
         private Shader severBannerShader;
 
@@ -1785,11 +1784,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             final int width = getMeasuredWidth();
             if (width <= 0) return;
-            if (severBannerShader == null || severBannerWidth != width || severBannerHeight != height || severBannerStyle != style) {
+            if (severBannerShader == null || severBannerWidth != width || severBannerStyle != style) {
                 severBannerWidth = width;
-                severBannerHeight = height;
                 severBannerStyle = style;
-                severBannerShader = new RadialGradient(width * .68f, height * .35f, width * .92f,
+                severBannerShader = new RadialGradient(width * .68f, width * .28f, width * .92f,
                         style == 1 ? new int[]{0x3DCEE8FF, 0x126B9DD1, 0x006B9DD1} : new int[]{0x3DDBE8FF, 0x1B9BBAE8, 0x009BBAE8},
                         null, Shader.TileMode.CLAMP);
             }
