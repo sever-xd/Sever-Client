@@ -21,7 +21,7 @@
 
 - [x] Add the Supabase-JWT-gated customization API without sending Telegram sessions to Sever.
 - [ ] Link a Sever account in the app before enabling cross-user appearance sync or server roles.
-- [x] Restrict badge assignment writes to the trusted backend; users can hide, but cannot grant or edit, their own badges.
+- [x] Keep badge assignments private and writable only by the trusted backend; clients cannot read, grant, edit, or delete assignments.
 - [ ] Add opt-in profile music and user-to-user decoration sync.
 - [ ] Keep Telegram session keys on device and document privacy settings.
 
