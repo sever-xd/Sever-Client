@@ -8,6 +8,7 @@ package org.telegram.ui.Components
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import org.telegram.messenger.SeverCrystalSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -33,5 +34,21 @@ class SeverCrystalSurfaceDrawableTest {
         drawable.draw(canvas)
         assertNotEquals(restingColor, bitmap.getPixel(132, 72))
         bitmap.recycle()
+    }
+
+    @Test
+    fun nicknameColorsKeepContrastAcrossLightAndDarkThemes() {
+        val previousStyle = SeverCrystalSettings.getNicknameStyle()
+        try {
+            SeverCrystalSettings.setNicknameStyle(1)
+            assertEquals(0xFF9CCBFA.toInt(), SeverCrystalSettings.getNicknameColor(Color.WHITE))
+            assertEquals(0xFF3D76A5.toInt(), SeverCrystalSettings.getNicknameColor(0xFF111111.toInt()))
+
+            SeverCrystalSettings.setNicknameStyle(2)
+            assertEquals(0xFFE0E7F0.toInt(), SeverCrystalSettings.getNicknameColor(Color.WHITE))
+            assertEquals(0xFF5C6E80.toInt(), SeverCrystalSettings.getNicknameColor(0xFF111111.toInt()))
+        } finally {
+            SeverCrystalSettings.setNicknameStyle(previousStyle)
+        }
     }
 }

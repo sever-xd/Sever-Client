@@ -7,6 +7,7 @@ package org.telegram.messenger;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 
 /** Local-only profile decorations for Sever Crystal UI. These values never leave this device. */
 public final class SeverCrystalSettings {
@@ -55,14 +56,26 @@ public final class SeverCrystalSettings {
     }
 
     public static int getNicknameColor(int fallback) {
+        boolean lightSurfaceText = calculateLuminance(fallback) > .52f;
         switch (getNicknameStyle()) {
             case 1:
-                return 0xFF9CCBFA;
+                return lightSurfaceText ? 0xFF9CCBFA : 0xFF3D76A5;
             case 2:
-                return 0xFFE0E7F0;
+                return lightSurfaceText ? 0xFFE0E7F0 : 0xFF5C6E80;
             default:
                 return fallback;
         }
+    }
+
+    private static double calculateLuminance(int color) {
+        double red = linearize(Color.red(color) / 255.0);
+        double green = linearize(Color.green(color) / 255.0);
+        double blue = linearize(Color.blue(color) / 255.0);
+        return red * .2126 + green * .7152 + blue * .0722;
+    }
+
+    private static double linearize(double channel) {
+        return channel <= .04045 ? channel / 12.92 : Math.pow((channel + .055) / 1.055, 2.4);
     }
 
     public static int[] getFrameColors() {

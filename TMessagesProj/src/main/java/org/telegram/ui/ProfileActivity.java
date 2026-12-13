@@ -373,6 +373,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private SearchAdapter searchAdapter;
     /** The name: one view in every state, it moves from the header of the chat while the profile opens. */
     private SimpleTextView nameTextView;
+    private Shader severNicknameShader;
+    private final Matrix severNicknameShaderMatrix = new Matrix();
+    private int severNicknameShaderStyle = -1;
+    private int severNicknameShaderWidth = -1;
+    private boolean severNicknameAnimationActive;
     private String nameTextViewRightDrawableContentDescription = null;
     private String nameTextViewRightDrawable2ContentDescription = null;
     /** The status under the name, or the description of the photo while the avatar is expanded. */
@@ -1257,6 +1262,39 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return SeverCrystalSettings.getNicknameColor(color);
         }
         return color;
+    }
+
+    private boolean shouldAnimateSeverNickname(SimpleTextView view) {
+        Theme.ThemeInfo activeTheme = Theme.getActiveTheme();
+        return newDesign
+                && severNicknameAnimationActive
+                && view.isAttachedToWindow()
+                && view.getVisibility() == View.VISIBLE
+                && userId != 0
+                && userId == UserConfig.getInstance(currentAccount).getClientUserId()
+                && SeverCrystalSettings.getNicknameStyle() != 0
+                && peerColor == null
+                && headerBlurFactor < .2f
+                && mediaHeaderAnimationProgress < .2f
+                && activeTheme != null
+                && activeTheme.isDark()
+                && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+    }
+
+    private void updateSeverNicknameShader(SimpleTextView view) {
+        int style = SeverCrystalSettings.getNicknameStyle();
+        int width = Math.max(dp(96), view.getMeasuredWidth());
+        if (severNicknameShader != null && style == severNicknameShaderStyle && width == severNicknameShaderWidth) {
+            return;
+        }
+        int[] colors = style == 1
+                ? new int[]{0xFF79B9EF, 0xFFC8E5FF, 0xFFFFFFFF, 0xFFC8E5FF, 0xFF79B9EF}
+                : new int[]{0xFF9EADBC, 0xFFEAF2FA, 0xFFFFFFFF, 0xFFEAF2FA, 0xFF9EADBC};
+        float[] positions = {0f, .42f, .5f, .58f, 1f};
+        severNicknameShader = new LinearGradient(-width, 0, width, 0, colors, positions, Shader.TileMode.MIRROR);
+        severNicknameShaderStyle = style;
+        severNicknameShaderWidth = width;
     }
 
     /* The rows and the media over the profile's colours: light text, icons, dividers */
@@ -6106,7 +6144,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void onDraw(Canvas canvas) {
                 final int wasRightDrawableX = getRightDrawableX();
+                boolean animateSeverNickname = shouldAnimateSeverNickname(this);
+                if (animateSeverNickname) {
+                    updateSeverNicknameShader(this);
+                    long cycleDuration = 3600L;
+                    float phase = (SystemClock.uptimeMillis() % cycleDuration) / (float) cycleDuration;
+                    float width = Math.max(dp(96), getMeasuredWidth());
+                    severNicknameShaderMatrix.setTranslate((phase * 4f - 2f) * width, 0);
+                    severNicknameShader.setLocalMatrix(severNicknameShaderMatrix);
+                    getPaint().setShader(severNicknameShader);
+                } else {
+                    getPaint().setShader(null);
+                }
                 super.onDraw(canvas);
+                if (animateSeverNickname) {
+                    getPaint().setShader(null);
+                    postInvalidateOnAnimation();
+                }
                 if (wasRightDrawableX != getRightDrawableX()) {
                     updateCollectibleHint();
                 }
@@ -10557,6 +10611,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        severNicknameAnimationActive = true;
         if (sharedMediaLayout != null) {
             sharedMediaLayout.onResume();
         }
@@ -10591,6 +10646,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (peerColor == null) {
                 nameTextView.setTextColor(getProfileTitleColor());
             }
+            nameTextView.invalidate();
         }
         if (userId != 0) {
             final TLRPC.User user = getMessagesController().getUser(userId);
@@ -10616,6 +10672,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onPause() {
+        severNicknameAnimationActive = false;
+        if (nameTextView != null) {
+            nameTextView.invalidate();
+        }
         super.onPause();
         if (undoView != null) {
             undoView.hide(true, 0);

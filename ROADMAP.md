@@ -6,11 +6,13 @@
 - [x] Set Sever Crystal as the default theme and use the Sever mark in first-party surfaces.
 - [x] Add reusable crystal surface primitives and restyle the conversation list and profile header.
 - [x] Add an interactive local Sever Store for theme and profile decorations.
+- [x] Use original vector illustrations for Store choices and honest music/badge previews.
 - [x] Add cached crystal facets, glass treatment for phone entry, and locally applied profile effects.
 - [x] Show the signed-in Telegram avatar in the Store preview and spring-morph between catalog selections.
 - [x] Repaint the current profile when local decorations change in the Store.
-- [x] Add an Android instrumentation check for crystal surface bounds and press feedback.
+- [x] Add Android instrumentation checks for crystal surface bounds, press feedback, and nickname color contrast.
 - [x] Reduce crystal reflection passes when liquid glass is disabled or the device performance class is low.
+- [x] Animate the signed-in nickname with one cached shader on supported dark themes; use contrast-adjusted static colors elsewhere.
 - [x] Restyle real Telegram dialog rows in the inbox, search, and folder lists.
 - [ ] Finish the message screen, calls, remaining authorization steps, and settings surfaces.
 

@@ -11,12 +11,14 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -448,6 +450,7 @@ public class SeverStoreActivity extends BaseFragment {
         private int previewOption;
         private int nicknameShaderOption = -1;
         private Shader nicknameShader;
+        private final Matrix nicknameShaderMatrix = new Matrix();
         private int effectShaderOption = -1;
         private Shader effectShader;
         private float touchX;
@@ -568,9 +571,26 @@ public class SeverStoreActivity extends BaseFragment {
                     paint.setTypeface(AndroidUtilities.bold());
                     paint.setTextAlign(Paint.Align.CENTER);
                     if (nicknameShader == null || nicknameShaderOption != previewOption) {
-                        nicknameShader = new LinearGradient(cx - dp(60), cy - dp(32), cx + dp(56), cy + dp(32),
-                                previewOption == 1 ? new int[]{0xFFE9F7FF, 0xFF79B9EF} : previewOption == 2 ? new int[]{0xFFFFFFFF, 0xFFAFBED0} : new int[]{0xFFE7F2FC, 0xFF9CCBFA}, null, Shader.TileMode.CLAMP);
+                        nicknameShader = new LinearGradient(-dp(62), 0, dp(62), 0,
+                                previewOption == 1
+                                        ? new int[]{0xFF79B9EF, 0xFFC8E5FF, 0xFFFFFFFF, 0xFFC8E5FF, 0xFF79B9EF}
+                                        : previewOption == 2
+                                        ? new int[]{0xFF9EADBC, 0xFFEAF2FA, 0xFFFFFFFF, 0xFFEAF2FA, 0xFF9EADBC}
+                                        : new int[]{0xFFE7F2FC, 0xFF9CCBFA, 0xFFFFFFFF, 0xFF9CCBFA, 0xFFE7F2FC},
+                                new float[]{0f, .42f, .5f, .58f, 1f}, Shader.TileMode.MIRROR);
                         nicknameShaderOption = previewOption;
+                    }
+                    boolean animateNickname = previewOption != 0
+                            && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                            && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+                    if (animateNickname) {
+                        float phase = (SystemClock.uptimeMillis() % 3600L) / 3600f;
+                        nicknameShaderMatrix.setTranslate((phase * 4f - 2f) * dp(62), 0);
+                        nicknameShader.setLocalMatrix(nicknameShaderMatrix);
+                        postInvalidateOnAnimation();
+                    } else {
+                        nicknameShaderMatrix.reset();
+                        nicknameShader.setLocalMatrix(nicknameShaderMatrix);
                     }
                     paint.setShader(nicknameShader);
                     canvas.drawText("Aa", cx, cy + dp(21), paint);
