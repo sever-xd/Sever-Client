@@ -5886,6 +5886,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarImage = new AvatarImageView(context) {
             private final Paint crystalRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private int crystalRimStyle = -1;
+            private int crystalRimWidth;
+            private int crystalRimHeight;
 
             {
                 crystalRimPaint.setStyle(Paint.Style.STROKE);
@@ -5914,8 +5916,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     float cx = getWidth() / 2f;
                     float cy = getHeight() / 2f;
                     int frameStyle = SeverCrystalSettings.getFrameStyle();
-                    if (crystalRimPaint.getShader() == null || crystalRimStyle != frameStyle) {
+                    if (crystalRimPaint.getShader() == null || crystalRimStyle != frameStyle
+                            || crystalRimWidth != getWidth() || crystalRimHeight != getHeight()) {
                         crystalRimStyle = frameStyle;
+                        crystalRimWidth = getWidth();
+                        crystalRimHeight = getHeight();
                         crystalRimPaint.setShader(new SweepGradient(cx, cy, SeverCrystalSettings.getFrameColors(), null));
                     }
                     float radius = Math.min(getWidth(), getHeight()) / 2f - dp(1.5f);
@@ -10573,6 +10578,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateProfileData(true);
         fixLayout();
+        // The Store edits local values while this profile is paused underneath it.
+        // Repaint these cached surfaces when returning without changing Telegram data.
+        if (avatarImage != null) {
+            avatarImage.invalidate();
+        }
+        if (topView != null) {
+            topView.invalidate();
+        }
         if (nameTextView != null) {
             setParentActivityTitle(nameTextView.getText());
             if (peerColor == null) {

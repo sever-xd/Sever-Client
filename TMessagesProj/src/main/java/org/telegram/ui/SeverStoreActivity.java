@@ -33,11 +33,17 @@ import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SeverCrystalSettings;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.UserConfig;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
 import org.telegram.ui.Components.SeverCrystalPalette;
@@ -122,8 +128,16 @@ public class SeverStoreActivity extends BaseFragment {
 
         FrameLayout previewFrame = new FrameLayout(context);
         previewFrame.setBackground(new SeverCrystalSurfaceDrawable(dp(26)));
-        previewView = new CrystalPreviewView(context);
+        CrystalAvatarPreview avatarPreview = new CrystalAvatarPreview(context);
+        TLRPC.User currentUser = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
+        if (currentUser != null) {
+            avatarPreview.hasProfileData = true;
+            avatarPreview.setForUserOrChat(currentUser, new AvatarDrawable(currentUser));
+            avatarPreview.setContentDescription(getString(R.string.AccDescrProfilePicture));
+        }
+        previewView = new CrystalPreviewView(context, previewFrame, avatarPreview);
         previewFrame.addView(previewView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        previewFrame.addView(avatarPreview, new FrameLayout.LayoutParams(dp(92), dp(92)));
         content.addView(previewFrame, linearParams(ViewGroup.LayoutParams.MATCH_PARENT, 204, 0, 0, 0, 18));
 
         HorizontalScrollView categoryScroll = new HorizontalScrollView(context);
@@ -188,6 +202,7 @@ public class SeverStoreActivity extends BaseFragment {
                     v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                     renderCategories(context);
                     renderCategory();
+                    previewView.animatePreviewChange();
                 }
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
@@ -239,6 +254,7 @@ public class SeverStoreActivity extends BaseFragment {
                 selectedOptions[category] = item;
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                 renderCategory();
+                previewView.animatePreviewChange();
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(140), dp(122));
             params.rightMargin = dp(9);
@@ -327,8 +343,6 @@ public class SeverStoreActivity extends BaseFragment {
         private final SeverCrystalSurfaceDrawable surface = new SeverCrystalSurfaceDrawable(dp(24));
         private int previewCategory;
         private int previewOption;
-        private int ringShaderOption = -1;
-        private Shader ringShader;
         private int nicknameShaderOption = -1;
         private Shader nicknameShader;
         private int effectShaderOption = -1;
@@ -339,19 +353,37 @@ public class SeverStoreActivity extends BaseFragment {
         private float downY;
         private SpringAnimation xSpring;
         private SpringAnimation ySpring;
+        private SpringAnimation previewSpring;
+        private final FrameLayout previewFrame;
+        private final CrystalAvatarPreview avatarPreview;
 
-        CrystalPreviewView(Context context) {
+        CrystalPreviewView(Context context, FrameLayout previewFrame, CrystalAvatarPreview avatarPreview) {
             super(context);
-            setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            this.previewFrame = previewFrame;
+            this.avatarPreview = avatarPreview;
             linePaint.setStyle(Paint.Style.STROKE);
             linePaint.setStrokeWidth(dp(1.2f));
             setContentDescription(getString(R.string.SeverStorePreview));
         }
 
+        void animatePreviewChange() {
+            if (previewSpring != null) {
+                previewSpring.cancel();
+            }
+            if (!LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                previewFrame.setScaleX(1f);
+                return;
+            }
+            previewFrame.setScaleX(.965f);
+            previewSpring = new SpringAnimation(previewFrame, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X, 1f);
+            previewSpring.setSpring(new SpringForce(1f)
+                    .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                    .setStiffness(420f));
+            previewSpring.start();
+        }
+
         void setPreview(int type, int option) {
             if (previewCategory != type || previewOption != option) {
-                ringShader = null;
-                ringShaderOption = -1;
                 nicknameShader = null;
                 nicknameShaderOption = -1;
                 effectShader = null;
@@ -359,14 +391,40 @@ public class SeverStoreActivity extends BaseFragment {
             }
             previewCategory = type;
             previewOption = option;
+            avatarPreview.setVisibility(avatarPreview.hasProfileData && (type == CATEGORY_FRAMES || type == CATEGORY_BANNERS || type == CATEGORY_EFFECTS)
+                    ? View.VISIBLE : View.GONE);
+            avatarPreview.setFrameStyle(type == CATEGORY_FRAMES ? option : SeverCrystalSettings.getFrameStyle());
+            positionAvatar(getWidth(), getHeight());
             invalidate();
+        }
+
+        private void positionAvatar(int width, int height) {
+            if (avatarPreview == null || width <= 0 || height <= 0) {
+                return;
+            }
+            float cx = width * .72f;
+            float cy = height * .48f;
+            float radius = Math.min(dp(66), height * .34f);
+            int size = Math.round(Math.min(dp(92), radius * 1.36f));
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) avatarPreview.getLayoutParams();
+            if (params == null) {
+                params = new FrameLayout.LayoutParams(size, size);
+            }
+            if (params.width != size || params.height != size || params.leftMargin != Math.round(cx - size / 2f)
+                    || params.topMargin != Math.round(cy - size / 2f)) {
+                params.width = size;
+                params.height = size;
+                params.gravity = Gravity.TOP | Gravity.LEFT;
+                params.leftMargin = Math.round(cx - size / 2f);
+                params.topMargin = Math.round(cy - size / 2f);
+                avatarPreview.setLayoutParams(params);
+            }
         }
 
         @Override
         protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
             super.onSizeChanged(width, height, oldWidth, oldHeight);
-            ringShader = null;
-            ringShaderOption = -1;
+            positionAvatar(width, height);
             nicknameShader = null;
             nicknameShaderOption = -1;
             effectShader = null;
@@ -387,21 +445,14 @@ public class SeverStoreActivity extends BaseFragment {
             float radius = Math.min(dp(66), height * .34f);
             switch (previewCategory) {
                 case CATEGORY_FRAMES:
-                    int[] colors = previewOption == 1 ? new int[]{0xFFEAF7FF, 0xFF7AAED3, 0xFFDBF0FF, 0xFF5F8DAE, 0xFFEAF7FF}
-                            : previewOption == 2 ? new int[]{0xFFF4F7FF, 0xFFA8B7DB, 0xFFE0EAFF, 0xFF8F9FCC, 0xFFF4F7FF}
-                            : new int[]{0xFFE7F2FC, 0xFF9FC8EB, 0xFFDCEBFA, 0xFF86A9CF, 0xFFE7F2FC};
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setColor(0x55212D3D);
-                    canvas.drawCircle(cx, cy, radius * .66f, paint);
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(dp(5));
-                    if (ringShader == null || ringShaderOption != previewOption) {
-                        ringShader = new android.graphics.SweepGradient(cx, cy, colors, null);
-                        ringShaderOption = previewOption;
+                    if (avatarPreview.getVisibility() != View.VISIBLE) {
+                        paint.setStyle(Paint.Style.FILL);
+                        paint.setColor(0x55212D3D);
+                        canvas.drawCircle(cx, cy, radius * .66f, paint);
                     }
-                    paint.setShader(ringShader);
-                    canvas.drawCircle(cx, cy, radius * .66f, paint);
-                    paint.setShader(null);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(dp(1.2f));
+                    paint.setColor(0x668FBCE1);
                     paint.setStrokeWidth(dp(1));
                     canvas.drawCircle(cx, cy, radius * .77f, paint);
                     paint.setStyle(Paint.Style.FILL);
@@ -548,6 +599,7 @@ public class SeverStoreActivity extends BaseFragment {
                 case MotionEvent.ACTION_MOVE:
                     touchX = Math.max(-dp(12), Math.min(dp(12), event.getX() - downX));
                     touchY = Math.max(-dp(8), Math.min(dp(8), event.getY() - downY));
+                    updateAvatarParallax();
                     invalidate();
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -566,15 +618,29 @@ public class SeverStoreActivity extends BaseFragment {
         }
 
         private void springToRest(boolean horizontal) {
+            if (!LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW) {
+                touchX = 0;
+                touchY = 0;
+                updateAvatarParallax();
+                invalidate();
+                return;
+            }
             if (horizontal) {
                 if (xSpring != null) xSpring.cancel();
                 xSpring = new SpringAnimation(new FloatValueHolder(touchX)).setSpring(new SpringForce(0).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY).setStiffness(360f));
-                xSpring.addUpdateListener((animation, value, velocity) -> { touchX = value; invalidate(); });
+                xSpring.addUpdateListener((animation, value, velocity) -> { touchX = value; updateAvatarParallax(); invalidate(); });
                 xSpring.start();
                 if (ySpring != null) ySpring.cancel();
                 ySpring = new SpringAnimation(new FloatValueHolder(touchY)).setSpring(new SpringForce(0).setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY).setStiffness(360f));
-                ySpring.addUpdateListener((animation, value, velocity) -> { touchY = value; invalidate(); });
+                ySpring.addUpdateListener((animation, value, velocity) -> { touchY = value; updateAvatarParallax(); invalidate(); });
                 ySpring.start();
+            }
+        }
+
+        private void updateAvatarParallax() {
+            if (avatarPreview != null && avatarPreview.getVisibility() == View.VISIBLE) {
+                avatarPreview.setTranslationX(touchX);
+                avatarPreview.setTranslationY(touchY);
             }
         }
 
@@ -582,7 +648,54 @@ public class SeverStoreActivity extends BaseFragment {
         protected void onDetachedFromWindow() {
             if (xSpring != null) xSpring.cancel();
             if (ySpring != null) ySpring.cancel();
+            if (previewSpring != null) previewSpring.cancel();
+            previewFrame.setScaleX(1f);
+            avatarPreview.setTranslationX(0f);
+            avatarPreview.setTranslationY(0f);
             super.onDetachedFromWindow();
+        }
+    }
+
+    private final class CrystalAvatarPreview extends BackupImageView {
+        private final Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean hasProfileData;
+        private int frameStyle = -1;
+        private int cachedWidth;
+        private int cachedHeight;
+
+        CrystalAvatarPreview(Context context) {
+            super(context);
+            setRoundRadius(dp(46));
+            framePaint.setStyle(Paint.Style.STROKE);
+            framePaint.setStrokeWidth(dp(5));
+        }
+
+        void setFrameStyle(int style) {
+            if (frameStyle != style) {
+                frameStyle = style;
+                framePaint.setShader(null);
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (frameStyle < 0 || getWidth() <= 0 || getHeight() <= 0) {
+                return;
+            }
+            if (framePaint.getShader() == null || cachedWidth != getWidth() || cachedHeight != getHeight()) {
+                cachedWidth = getWidth();
+                cachedHeight = getHeight();
+                int[] colors = frameStyle == 1
+                        ? new int[]{0xFFEAF7FF, 0xFF7AAED3, 0xFFDBF0FF, 0xFF5F8DAE, 0xFFEAF7FF}
+                        : frameStyle == 2
+                        ? new int[]{0xFFF4F7FF, 0xFFA8B7DB, 0xFFE0EAFF, 0xFF8F9FCC, 0xFFF4F7FF}
+                        : new int[]{0xFFE7F2FC, 0xFF9FC8EB, 0xFFDCEBFA, 0xFF86A9CF, 0xFFE7F2FC};
+                framePaint.setShader(new android.graphics.SweepGradient(getWidth() / 2f, getHeight() / 2f, colors, null));
+            }
+            canvas.drawCircle(getWidth() / 2f, getHeight() / 2f,
+                    Math.min(getWidth(), getHeight()) / 2f - dp(3f), framePaint);
         }
     }
 

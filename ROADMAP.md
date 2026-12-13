@@ -7,8 +7,11 @@
 - [x] Add reusable crystal surface primitives and restyle the conversation list and profile header.
 - [x] Add an interactive local Sever Store for theme and profile decorations.
 - [x] Add cached crystal facets, glass treatment for phone entry, and locally applied profile effects.
+- [x] Show the signed-in Telegram avatar in the Store preview and spring-morph between catalog selections.
+- [x] Repaint the current profile when local decorations change in the Store.
 - [x] Add an Android instrumentation check for crystal surface bounds and press feedback.
-- [ ] Apply the design system to chat, search, settings, calls, and authorization screens.
+- [x] Restyle real Telegram dialog rows in the inbox, search, and folder lists.
+- [ ] Finish the message screen, calls, remaining authorization steps, and settings surfaces.
 
 ## Sever services
 
@@ -19,5 +22,8 @@
 ## Delivery
 
 - [x] GitHub Actions builds a standalone debug APK artifact.
+- [x] Cache Gradle dependencies between GitHub Actions runs.
 - [ ] Configure repository Actions Secrets for the registered Telegram API ID and hash.
+- [ ] Run instrumentation tests successfully against the latest Crystal changes.
+- [ ] Resolve the existing Android suite failures: 38 legacy MTProto round-trip fixtures and one SQLite migration fixture.
 - [ ] Verify device installation, login, and frame-time behavior on representative devices.
