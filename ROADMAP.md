@@ -10,12 +10,15 @@
 - [x] Show the signed-in Telegram avatar in the Store preview and spring-morph between catalog selections.
 - [x] Repaint the current profile when local decorations change in the Store.
 - [x] Add an Android instrumentation check for crystal surface bounds and press feedback.
+- [x] Reduce crystal reflection passes when liquid glass is disabled or the device performance class is low.
 - [x] Restyle real Telegram dialog rows in the inbox, search, and folder lists.
 - [ ] Finish the message screen, calls, remaining authorization steps, and settings surfaces.
 
 ## Sever services
 
-- [ ] Define authenticated sync APIs for decoration catalogs and role badges.
+- [x] Add the Supabase-JWT-gated customization API without sending Telegram sessions to Sever.
+- [ ] Link a Sever account in the app before enabling cross-user appearance sync or server roles.
+- [x] Restrict badge assignment writes to the trusted backend; users can hide, but cannot grant or edit, their own badges.
 - [ ] Add opt-in profile music and user-to-user decoration sync.
 - [ ] Keep Telegram session keys on device and document privacy settings.
 

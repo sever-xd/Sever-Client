@@ -19,6 +19,9 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.SharedConfig;
+
 /** A lightweight GPU-friendly crystal glass surface for Sever-owned UI. */
 public final class SeverCrystalSurfaceDrawable extends Drawable {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -98,16 +101,28 @@ public final class SeverCrystalSurfaceDrawable extends Drawable {
         canvas.save();
         canvas.clipPath(clipPath);
         fillPaint.setAlpha(drawableAlpha);
-        reflectionPaint.setAlpha(drawableAlpha);
-        facetPaint.setAlpha(drawableAlpha);
         pressPaint.setAlpha(pressed ? Math.round(0x24 * drawableAlpha / 255f) : 0);
         canvas.drawRoundRect(rect, radius, radius, fillPaint);
-        canvas.drawRoundRect(rect, radius, radius, reflectionPaint);
-        canvas.drawPath(facetPath, facetPaint);
+        boolean useFullReflections = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+        if (useFullReflections) {
+            reflectionPaint.setAlpha(drawableAlpha);
+            facetPaint.setAlpha(drawableAlpha);
+            canvas.drawRoundRect(rect, radius, radius, reflectionPaint);
+            canvas.drawPath(facetPath, facetPaint);
+        }
         if (pressed) {
             canvas.drawRoundRect(rect, radius, radius, pressPaint);
         }
         canvas.restore();
+        if (useFullReflections) {
+            rimPaint.setShader(rimShader);
+        } else {
+            // Keep the crystal outline readable while skipping two translucent overlay passes
+            // on older devices or when the user has disabled liquid-glass motion.
+            rimPaint.setShader(null);
+            rimPaint.setColor(0x507FA8CC);
+        }
         rimPaint.setAlpha(drawableAlpha);
         canvas.drawRoundRect(rect, radius, radius, rimPaint);
     }
