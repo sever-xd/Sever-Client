@@ -12176,6 +12176,7 @@
     <string name="AdsInfoCompactLaunchText">Anyone can launch ads — even with minimal budgets.</string>
     <string name="AdsInfoCompactButton">Launch your Ad</string>
     <string name="SeverStoreTitle">Sever Store</string>
+    <string name="SettingsSeverStoreSubtitle">Frames, profile banners, and themes</string>
     <string name="SeverStoreEyebrow">SEVER CRYSTAL · ON DEVICE</string>
     <string name="SeverStoreFrames">Frames</string>
     <string name="SeverStoreBanners">Banners</string>

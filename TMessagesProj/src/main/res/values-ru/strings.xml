@@ -264,6 +264,7 @@
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
     <string name="SeverStoreTitle">Sever Store</string>
+    <string name="SettingsSeverStoreSubtitle">Рамки, баннеры профиля и темы</string>
     <string name="SeverStoreEyebrow">SEVER CRYSTAL · НА УСТРОЙСТВЕ</string>
     <string name="SeverStoreFrames">Рамки</string>
     <string name="SeverStoreBanners">Баннеры</string>
