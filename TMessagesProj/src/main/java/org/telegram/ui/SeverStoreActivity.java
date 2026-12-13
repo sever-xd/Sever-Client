@@ -298,6 +298,8 @@ public class SeverStoreActivity extends BaseFragment {
     }
 
     private LinearLayout.LayoutParams linearParams(int width, int height, int left, int top, int right, int bottom) {
+        if (width > 0) width = dp(width);
+        if (height > 0) height = dp(height);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
         params.setMargins(dp(left), dp(top), dp(right), dp(bottom));
         return params;
