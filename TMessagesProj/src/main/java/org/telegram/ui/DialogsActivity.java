@@ -2729,9 +2729,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public boolean shouldUseSeverCrystalChatCells() {
         return initialDialogsType == DIALOGS_TYPE_DEFAULT
                 && !onlySelect
-                && folderId == 0
-                && communityId == 0
-                && TextUtils.isEmpty(searchString);
+                && communityId == 0;
     }
 
 
