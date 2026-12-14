@@ -44,6 +44,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -55,6 +56,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -163,6 +165,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
+import org.telegram.messenger.SeverCrystalSettings;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
@@ -371,6 +374,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private SearchAdapter searchAdapter;
     /** The name: one view in every state, it moves from the header of the chat while the profile opens. */
     private SimpleTextView nameTextView;
+    private Shader severNicknameShader;
+    private final Matrix severNicknameShaderMatrix = new Matrix();
+    private int severNicknameShaderStyle = -1;
+    private int severNicknameShaderWidth = -1;
+    private boolean severNicknameAnimationActive;
     private String nameTextViewRightDrawableContentDescription = null;
     private String nameTextViewRightDrawable2ContentDescription = null;
     /** The status under the name, or the description of the photo while the avatar is expanded. */
@@ -1238,11 +1246,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     /** The profile's colours on the whole screen and under the cards, see {@link ProfileBackdrop}. */
     private final ProfileBackdrop backdrop = new ProfileBackdrop();
-    /**
-     * The redesign (SharedConfig.profileNewDesign, a debug switch): the colours on the whole screen and light content
-     * over them, the gifts as bubbles, the glass of the media's tabs of the colours. Otherwise the backdrop is never
-     * ready, the header has its own colours as before.
-     */
+    /** Crystal profile presentation using the existing Telegram peer colors and media data. */
     private final boolean newDesign = SharedConfig.profileNewDesign;
     /** How much of the screen's background is the profile's colours: the header's gradient progress, set as it draws. */
     private float backdropProgress;
@@ -1251,6 +1255,47 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private float getBackdropProgress() {
         return backdrop.isReady() ? backdropProgress : 0f;
+    }
+
+    private int getProfileTitleColor() {
+        int color = getThemedColor(Theme.key_profile_title);
+        if (userId != 0 && userId == UserConfig.getInstance(currentAccount).getClientUserId()) {
+            return SeverCrystalSettings.getNicknameColor(color);
+        }
+        return color;
+    }
+
+    private boolean shouldAnimateSeverNickname(SimpleTextView view) {
+        Theme.ThemeInfo activeTheme = Theme.getActiveTheme();
+        return newDesign
+                && severNicknameAnimationActive
+                && view.isAttachedToWindow()
+                && view.getVisibility() == View.VISIBLE
+                && userId != 0
+                && userId == UserConfig.getInstance(currentAccount).getClientUserId()
+                && SeverCrystalSettings.getNicknameStyle() != 0
+                && peerColor == null
+                && headerBlurFactor < .2f
+                && mediaHeaderAnimationProgress < .2f
+                && activeTheme != null
+                && activeTheme.isDark()
+                && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+    }
+
+    private void updateSeverNicknameShader(SimpleTextView view) {
+        int style = SeverCrystalSettings.getNicknameStyle();
+        int width = Math.max(dp(96), view.getMeasuredWidth());
+        if (severNicknameShader != null && style == severNicknameShaderStyle && width == severNicknameShaderWidth) {
+            return;
+        }
+        int[] colors = style == 1
+                ? new int[]{0xFF79B9EF, 0xFFC8E5FF, 0xFFFFFFFF, 0xFFC8E5FF, 0xFF79B9EF}
+                : new int[]{0xFF9EADBC, 0xFFEAF2FA, 0xFFFFFFFF, 0xFFEAF2FA, 0xFF9EADBC};
+        float[] positions = {0f, .42f, .5f, .58f, 1f};
+        severNicknameShader = new LinearGradient(-width, 0, width, 0, colors, positions, Shader.TileMode.MIRROR);
+        severNicknameShaderStyle = style;
+        severNicknameShaderWidth = width;
     }
 
     /* The rows and the media over the profile's colours: light text, icons, dividers */
@@ -1615,6 +1660,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         private int currentColor;
         private Paint paint = new Paint();
+        private final Paint severBannerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path severBannerPath = new Path();
+        private final Path severBannerPath2 = new Path();
+        private int severBannerWidth;
+        private int severBannerStyle = -1;
+        private Shader severBannerShader;
 
         public TopView(Context context) {
             super(context);
@@ -1762,6 +1813,95 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
+        private void drawSeverBanner(Canvas canvas, int height) {
+            if (userId == 0 || userId != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                return;
+            }
+            final int style = SeverCrystalSettings.getBannerStyle();
+            if (style == 0 || height <= 0) {
+                return;
+            }
+            final int width = getMeasuredWidth();
+            if (width <= 0) return;
+            if (severBannerShader == null || severBannerWidth != width || severBannerStyle != style) {
+                severBannerWidth = width;
+                severBannerStyle = style;
+                severBannerShader = new RadialGradient(width * .68f, width * .28f, width * .92f,
+                        style == 1 ? new int[]{0x3DCEE8FF, 0x126B9DD1, 0x006B9DD1} : new int[]{0x3DDBE8FF, 0x1B9BBAE8, 0x009BBAE8},
+                        null, Shader.TileMode.CLAMP);
+            }
+            canvas.save();
+            canvas.clipRect(0, 0, width, height);
+            severBannerPaint.setStyle(Paint.Style.FILL);
+            severBannerPaint.setShader(severBannerShader);
+            canvas.drawRect(0, 0, width, height, severBannerPaint);
+            severBannerPaint.setShader(null);
+            severBannerPaint.setStyle(Paint.Style.STROKE);
+            severBannerPaint.setStrokeWidth(dp(1.1f));
+            severBannerPaint.setColor(style == 1 ? 0x537DB9E8 : 0x5CABBCE8);
+            severBannerPath.reset();
+            severBannerPath.moveTo(-dp(24), height * .82f);
+            severBannerPath.cubicTo(width * .27f, height * .48f, width * .52f, height * 1.05f, width + dp(20), height * .54f);
+            canvas.drawPath(severBannerPath, severBannerPaint);
+            severBannerPath2.reset();
+            severBannerPath2.moveTo(-dp(12), height * .99f);
+            severBannerPath2.cubicTo(width * .32f, height * .7f, width * .54f, height * 1.18f, width + dp(16), height * .72f);
+            severBannerPaint.setColor(style == 1 ? 0x357BC3F2 : 0x40B9C9FF);
+            canvas.drawPath(severBannerPath2, severBannerPaint);
+            canvas.restore();
+        }
+
+        private void drawSeverEffect(Canvas canvas, int height) {
+            if (userId == 0 || userId != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                return;
+            }
+            final int style = SeverCrystalSettings.getEffectStyle();
+            final int width = getMeasuredWidth();
+            if (style == 0 || width <= 0 || height <= 0) {
+                return;
+            }
+            canvas.save();
+            canvas.clipRect(0, 0, width, height);
+            severBannerPaint.setShader(null);
+            if (style == 1) {
+                severBannerPaint.setStyle(Paint.Style.FILL);
+                severBannerPaint.setColor(0x1D9FD9FF);
+                severBannerPath.reset();
+                severBannerPath.moveTo(-dp(12), height * .64f);
+                severBannerPath.lineTo(width * .18f, height * .48f);
+                severBannerPath.lineTo(width * .34f, height * .83f);
+                severBannerPath.lineTo(width * .17f, height * .96f);
+                severBannerPath.close();
+                canvas.drawPath(severBannerPath, severBannerPaint);
+
+                severBannerPaint.setColor(0x197DAED8);
+                severBannerPath2.reset();
+                severBannerPath2.moveTo(width * .77f, height * .48f);
+                severBannerPath2.lineTo(width + dp(16), height * .61f);
+                severBannerPath2.lineTo(width * .88f, height * .9f);
+                severBannerPath2.lineTo(width * .69f, height * .7f);
+                severBannerPath2.close();
+                canvas.drawPath(severBannerPath2, severBannerPaint);
+            } else {
+                severBannerPaint.setStyle(Paint.Style.STROKE);
+                severBannerPaint.setStrokeWidth(dp(1.2f));
+                severBannerPaint.setColor(0x447AB7E5);
+                severBannerPath.reset();
+                severBannerPath.moveTo(-dp(12), height * .82f);
+                severBannerPath.cubicTo(width * .28f, height * .32f, width * .62f, height * 1.05f, width + dp(14), height * .56f);
+                canvas.drawPath(severBannerPath, severBannerPaint);
+
+                severBannerPaint.setStrokeWidth(dp(.7f));
+                severBannerPaint.setColor(0x337DB7E3);
+                severBannerPath2.reset();
+                severBannerPath2.moveTo(-dp(18), height * .95f);
+                severBannerPath2.cubicTo(width * .24f, height * .53f, width * .6f, height * 1.2f, width + dp(12), height * .7f);
+                canvas.drawPath(severBannerPath2, severBannerPaint);
+            }
+            severBannerPaint.setStyle(Paint.Style.FILL);
+            canvas.restore();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             if (!capturing) {
@@ -1815,6 +1955,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                     }
                 }
+                drawSeverBanner(canvas, y1);
+                drawSeverEffect(canvas, y1);
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
@@ -5781,6 +5923,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
         avatarImage = new AvatarImageView(context) {
+            private final Paint crystalRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Matrix crystalRimMatrix = new Matrix();
+            private int crystalRimStyle = -1;
+            private int crystalRimWidth;
+            private int crystalRimHeight;
+
+            {
+                crystalRimPaint.setStyle(Paint.Style.STROKE);
+                crystalRimPaint.setStrokeWidth(dp(1.6f));
+            }
+
             @Override
             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(info);
@@ -5798,6 +5951,33 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 super.dispatchDraw(canvas);
                 if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                     animatedEmojiDrawable.getImageReceiver().startAnimation();
+                }
+                if (userId != 0 && userId == UserConfig.getInstance(currentAccount).getClientUserId() && getWidth() > 0 && getHeight() > 0) {
+                    float cx = getWidth() / 2f;
+                    float cy = getHeight() / 2f;
+                    int frameStyle = SeverCrystalSettings.getFrameStyle();
+                    if (crystalRimPaint.getShader() == null || crystalRimStyle != frameStyle
+                            || crystalRimWidth != getWidth() || crystalRimHeight != getHeight()) {
+                        crystalRimStyle = frameStyle;
+                        crystalRimWidth = getWidth();
+                        crystalRimHeight = getHeight();
+                        crystalRimPaint.setShader(new SweepGradient(cx, cy, SeverCrystalSettings.getFrameColors(), null));
+                    }
+                    Shader frameShader = crystalRimPaint.getShader();
+                    boolean animateFrame = severNicknameAnimationActive
+                            && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)
+                            && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+                    if (animateFrame) {
+                        float phase = (SystemClock.uptimeMillis() % 8000L) / 8000f;
+                        crystalRimMatrix.setRotate(phase * 360f, cx, cy);
+                        frameShader.setLocalMatrix(crystalRimMatrix);
+                        postInvalidateOnAnimation();
+                    } else {
+                        crystalRimMatrix.reset();
+                        frameShader.setLocalMatrix(crystalRimMatrix);
+                    }
+                    float radius = Math.min(getWidth(), getHeight()) / 2f - dp(1.5f);
+                    canvas.drawCircle(cx, cy, radius, crystalRimPaint);
                 }
             }
         };
@@ -5979,13 +6159,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void onDraw(Canvas canvas) {
                 final int wasRightDrawableX = getRightDrawableX();
+                boolean animateSeverNickname = shouldAnimateSeverNickname(this);
+                if (animateSeverNickname) {
+                    updateSeverNicknameShader(this);
+                    long cycleDuration = 3600L;
+                    float phase = (SystemClock.uptimeMillis() % cycleDuration) / (float) cycleDuration;
+                    float width = Math.max(dp(96), getMeasuredWidth());
+                    severNicknameShaderMatrix.setTranslate((phase * 4f - 2f) * width, 0);
+                    severNicknameShader.setLocalMatrix(severNicknameShaderMatrix);
+                    getPaint().setShader(severNicknameShader);
+                } else {
+                    getPaint().setShader(null);
+                }
                 super.onDraw(canvas);
+                if (animateSeverNickname) {
+                    getPaint().setShader(null);
+                    postInvalidateOnAnimation();
+                }
                 if (wasRightDrawableX != getRightDrawableX()) {
                     updateCollectibleHint();
                 }
             }
         };
-        nameTextView.setTextColor(getThemedColor(Theme.key_profile_title));
+        nameTextView.setTextColor(getProfileTitleColor());
         nameTextView.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(4));
         nameTextView.setTextSizePx(dp(17.5f));
         nameTextView.setGravity(Gravity.LEFT);
@@ -7092,7 +7288,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             showStatusButton.setBackgroundColor(ColorUtils.blendARGB(Theme.multAlpha(Theme.adaptHSV(actionBarBackgroundColor, +0.18f, -0.1f), 0.5f), 0x23ffffff, currentExpandAnimatorValue));
         }
 
-        nameTextView.setTextColor(peerColor != null ? Color.WHITE : ColorUtils.blendARGB(getThemedColor(Theme.key_profile_title), Color.WHITE, currentExpandAnimatorValue));
+        nameTextView.setTextColor(peerColor != null ? Color.WHITE : ColorUtils.blendARGB(getProfileTitleColor(), Color.WHITE, currentExpandAnimatorValue));
         actionBar.setItemsColor(peerColor != null ? Color.WHITE : ColorUtils.blendARGB(getThemedColor(Theme.key_actionBarDefaultIcon), Color.WHITE, value), false);
         actionBar.setMenuOffsetSuppressed(true);
 
@@ -8440,7 +8636,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             topView.invalidate();
 
-            int color1 = peerColor != null ? Color.WHITE : getThemedColor(Theme.key_profile_title);
+            int color1 = peerColor != null ? Color.WHITE : getProfileTitleColor();
             int color2 = getThemedColor(Theme.key_player_actionBarTitle);
             int c = AndroidUtilities.getOffsetColor(color1, color2, value, 1.0f);
             nameTextView.setTextColor(c);
@@ -10430,6 +10626,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        severNicknameAnimationActive = true;
         if (sharedMediaLayout != null) {
             sharedMediaLayout.onResume();
         }
@@ -10451,8 +10648,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateProfileData(true);
         fixLayout();
+        // The Store edits local values while this profile is paused underneath it.
+        // Repaint these cached surfaces when returning without changing Telegram data.
+        if (avatarImage != null) {
+            avatarImage.invalidate();
+        }
+        if (topView != null) {
+            topView.invalidate();
+        }
         if (nameTextView != null) {
             setParentActivityTitle(nameTextView.getText());
+            if (peerColor == null) {
+                nameTextView.setTextColor(getProfileTitleColor());
+            }
+            nameTextView.invalidate();
         }
         if (userId != 0) {
             final TLRPC.User user = getMessagesController().getUser(userId);
@@ -10478,6 +10687,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onPause() {
+        severNicknameAnimationActive = false;
+        if (nameTextView != null) {
+            nameTextView.invalidate();
+        }
         super.onPause();
         if (undoView != null) {
             undoView.hide(true, 0);
@@ -10794,7 +11007,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         int iconColor = getThemedColor(Theme.key_actionBarDefaultIcon);
         actionBar.setItemsColor(ColorUtils.blendARGB(iconColor, color, avatarAnimationProgress), false);
 
-        color = peerColor != null ? Color.WHITE : getThemedColor(Theme.key_profile_title);
+        color = peerColor != null ? Color.WHITE : getProfileTitleColor();
         int titleColor = /*peerColor != null ? Color.WHITE :*/ getThemedColor(Theme.key_actionBarDefaultTitle);
         if (nameTextView != null && playProfileAnimation != 2) {
             nameTextView.setTextColor(ColorUtils.blendARGB(titleColor, color, progress));
@@ -12898,7 +13111,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             verifiedCheckDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
         }
         if (nameTextView != null) {
-            nameTextView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(peerColor != null ? Color.WHITE : getThemedColor(Theme.key_profile_title), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue));
+            nameTextView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(peerColor != null ? Color.WHITE : getProfileTitleColor(), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue));
         }
         if (autoDeletePopupWrapper != null && autoDeletePopupWrapper.textView != null) {
             autoDeletePopupWrapper.textView.invalidate();
@@ -17918,7 +18131,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         ACTIONBAR_HEADER_PROGRESS.set(actionBar, mediaHeaderAnimationProgress);
         if (mediaHeaderAnimationProgress <= 0 && currentExpandAnimatorValue > 0) {
-            nameTextView.setTextColor(peerColor != null ? Color.WHITE : ColorUtils.blendARGB(getThemedColor(Theme.key_profile_title), Color.WHITE, currentExpandAnimatorValue));
+            nameTextView.setTextColor(peerColor != null ? Color.WHITE : ColorUtils.blendARGB(getProfileTitleColor(), Color.WHITE, currentExpandAnimatorValue));
             actionBar.setItemsColor(peerColor != null ? Color.WHITE : ColorUtils.blendARGB(getThemedColor(Theme.key_actionBarDefaultIcon), Color.WHITE, currentExpandAnimatorValue), false);
         }
     }
@@ -17940,7 +18153,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             scamDrawable.setColor(getThemedColor(Theme.key_avatar_subtitleInProfileBlue));
                         }
                         if (nameTextView != null) {
-                            nameTextView.setTextColor(getThemedColor(Theme.key_profile_title));
+                            nameTextView.setTextColor(getProfileTitleColor());
                         }
                         if (actionBar != null) {
                             actionBar.setItemsColor(peerColor != null ? Color.WHITE : getThemedColor(Theme.key_actionBarDefaultIcon), false);

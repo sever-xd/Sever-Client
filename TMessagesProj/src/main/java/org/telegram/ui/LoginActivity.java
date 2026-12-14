@@ -194,6 +194,7 @@ import org.telegram.ui.Components.RLottieDrawable;
 import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
+import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
 import org.telegram.ui.Components.SimpleThemeDescription;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.SlideView;
@@ -2061,6 +2062,28 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER);
 
+            LinearLayout brand = new LinearLayout(context);
+            brand.setOrientation(HORIZONTAL);
+            brand.setGravity(Gravity.CENTER_VERTICAL);
+
+            FrameLayout brandMarkFrame = new FrameLayout(context);
+            brandMarkFrame.setBackground(new SeverCrystalSurfaceDrawable(dp(18)));
+            ImageView brandMark = new ImageView(context);
+            brandMark.setImageResource(R.drawable.sever_crystal_mark);
+            brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            brandMark.setContentDescription(getString(R.string.AppName));
+            brandMarkFrame.addView(brandMark, LayoutHelper.createFrame(30, 30, Gravity.CENTER));
+            brand.addView(brandMarkFrame, LayoutHelper.createLinear(52, 52));
+
+            TextView brandName = new TextView(context);
+            brandName.setText(getString(R.string.AppName));
+            brandName.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
+            brandName.setTypeface(AndroidUtilities.bold());
+            brandName.setLetterSpacing(0.01f);
+            ThemeBind.textColor(brandName, Theme.key_windowBackgroundWhiteBlackText);
+            brand.addView(brandName, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+            addView(brand, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 52, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 22));
+
             titleView = new TextView(context);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             titleView.setTypeface(AndroidUtilities.bold());
@@ -2125,6 +2148,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             countryButtonLinearLayout.addView(chevronRight, LayoutHelper.createLinearRelatively(24, 24, 0, 0, 0, 14, 0));
 
             countryOutlineView = new OutlineTextContainerView(context);
+            countryOutlineView.setBackground(new SeverCrystalSurfaceDrawable(dp(16)));
             countryOutlineView.setText(getString(R.string.Country));
             countryOutlineView.addView(countryButtonLinearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 0, 0, 0));
             countryOutlineView.setForceUseCenter(true);
@@ -2147,6 +2171,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             linearLayout.setOrientation(HORIZONTAL);
 
             phoneOutlineView = new OutlineTextContainerView(context);
+            phoneOutlineView.setBackground(new SeverCrystalSurfaceDrawable(dp(16)));
             phoneOutlineView.addView(linearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 16, 8, 16, 8));
             phoneOutlineView.setText(getString(R.string.PhoneNumber));
             addView(phoneOutlineView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 58, 16, 8, 16, 8));

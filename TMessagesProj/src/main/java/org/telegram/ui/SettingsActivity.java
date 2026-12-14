@@ -121,6 +121,7 @@ import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.ShareAlert;
+import org.telegram.ui.Components.SeverCrystalSurfaceDrawable;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.TextHelper;
 import org.telegram.ui.Components.UItem;
@@ -153,6 +154,7 @@ import java.util.HashSet;
 public class SettingsActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, ImageUpdater.ImageUpdaterDelegate, MainTabsActivity.TabFragmentDelegate, FactorAnimator.Target {
 
     private static final int ANIMATOR_ID_SEARCH_PAGE_VISIBLE = 0;
+    private static final int SEVER_STORE_ITEM_ID = 26;
 
     private final BoolAnimator animatorSearchPageVisible = new BoolAnimator(ANIMATOR_ID_SEARCH_PAGE_VISIBLE,
             this, CubicBezierInterpolator.EASE_OUT_QUINT, 350);
@@ -721,6 +723,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(UItem.asCustomShadow(topView, 200 - 12));
+        items.add(SettingCell.Factory.of(
+            SEVER_STORE_ITEM_ID,
+            0xFFAFCFEA,
+            0xFF5F83A5,
+            R.drawable.sever_crystal_mark,
+            getString(R.string.SeverStoreTitle),
+            getString(R.string.SettingsSeverStoreSubtitle)
+        ));
+        items.add(UItem.asShadow(null));
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -946,6 +957,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 25:
                 presentSettingFragment(new WalletActivity());
+                break;
+            case SEVER_STORE_ITEM_ID:
+                presentSettingFragment(new SeverStoreActivity());
                 break;
             case 15:
                 presentSettingFragment(new PremiumPreviewFragment(PremiumPreviewFragment.FEATURES_BUSINESS, "settings"));
@@ -1264,8 +1278,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private final TextView titleView;
         private final TextView subtitleView;
         private final TextView valueView;
+        private final Drawable severCrystalSurface;
         private final boolean mini;
         private boolean hasBackground = true;
+        private boolean severStoreEntry;
 
         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
             this(context, resourcesProvider, false);
@@ -1276,6 +1292,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             this.resourcesProvider = resourcesProvider;
             this.mini = mini;
+            severCrystalSurface = new SeverCrystalSurfaceDrawable(dp(18));
             setOrientation(HORIZONTAL);
 
             iconLayout = new FrameLayout(context);
@@ -1316,6 +1333,25 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            if (severStoreEntry) {
+                final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+                setBackground(isDark ? severCrystalSurface : null);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    setForeground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), Theme.RIPPLE_MASK_ROUNDRECT_6DP, dp(18)));
+                }
+            } else {
+                setBackground(null);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    setForeground(null);
+                }
+            }
+        }
+
+        public void setSeverStoreEntry(boolean value) {
+            if (severStoreEntry != value) {
+                severStoreEntry = value;
+                updateColors();
+            }
         }
         @Override
         public void addColorKeys(HashSet<Integer> colors) {
@@ -1427,6 +1463,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     item.subtext,
                     item.textValue
                 );
+                ((SettingCell) view).setSeverStoreEntry(item.id == SEVER_STORE_ITEM_ID);
             }
 
             public static UItem of(int id, int iconColorTop, int iconColorBottom, int icon, CharSequence title) {
